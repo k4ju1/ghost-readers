@@ -6,7 +6,7 @@
 
 NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu、Haoyi Liu。
 
-**进度（最后更新 2026-11-19）：**第一周的数据核查已经完成。Spark 数据管道和机器人检测器还没有放进这个仓库。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
+**进度**（最后更新 2026-11-19）：第一周的数据核查已经完成。Spark 数据管道和机器人检测器还没有放进这个仓库。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
 
 ## 背景
 
@@ -149,11 +149,11 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 
 ## 数据说明
 
-- **数据文件格式。**每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。有些行没有 `page_id`，只有 5 个字段，所以 `check_relabel.py` 从右往左按位置读数字字段。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
-- **命名。**数据文件和 API 里的维基代码都写成 `pt.wikipedia` 这样。页面标题用下划线（`São_Paulo`），传给 API 时要做 URL 编码。
-- **重写。**见发现 2。一个数字只有和对应文件的 `Last-Modified` 一起记下来才能复现。
-- **小页面。**每天浏览量低于约 100 的页面（比如葡文 Salvador），占比波动很大。
-- **一处没对上的地方。**`dump_regeneration_windows.csv` 把 2025 年第一段的重写时间写成 9 月 27–30 日，而 PROGRESS.md 11-19 的记录说 03-21 的文件生成于 9 月 26 日。运行 `fetch_week1.py` 之后，用 `results/raw_week1/dump_file_dates.csv` 核对一下。
+- **数据文件格式**：每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。有些行没有 `page_id`，只有 5 个字段，所以 `check_relabel.py` 从右往左按位置读数字字段。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
+- **命名**：数据文件和 API 里的维基代码都写成 `pt.wikipedia` 这样。页面标题用下划线（`São_Paulo`），传给 API 时要做 URL 编码。
+- **重写**：见发现 2。一个数字只有和对应文件的 `Last-Modified` 一起记下来才能复现。
+- **小页面**：每天浏览量低于约 100 的页面（比如葡文 Salvador），占比波动很大。
+- **一处没对上的地方**：`dump_regeneration_windows.csv` 把 2025 年第一段的重写时间写成 9 月 27–30 日，而 PROGRESS.md 11-19 的记录说 03-21 的文件生成于 9 月 26 日。运行 `fetch_week1.py` 之后，用 `results/raw_week1/dump_file_dates.csv` 核对一下。
 
 ## 待办
 
