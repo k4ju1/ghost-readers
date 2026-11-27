@@ -1,0 +1,118 @@
+# Ghost Readers — Progress Log
+
+Project: How much of Wikipedia's "human" traffic to city, neighborhood and landmark pages is actually undetected bots?
+Team: Kevin Lin, Haozheng Liu, Haoyi Liu
+Milestones: Nov 19 checkpoint (form + 1–2 min talk) · Dec 10 final presentation
+
+---
+
+## Nov 19, 2026
+
+### What we did
+1. **Ran `check_relabel.py` end to end.** It downloaded the full public dump for May 25, 2025 (`pageviews-20250525-user.bz2`, 617 MB, the peak day of the Brazil bot wave), scanned every row, pulled out 10 city pages, and compared them with the Pageviews API for the same day.
+   - Pages: São Paulo, Rio de Janeiro, Brasília, Salvador, Lisboa (Portuguese Wikipedia); New York City, Paris, London, São Paulo, Tokyo (English Wikipedia).
+   - Output: `results/dump_vs_api_2025-05-25.csv`, `results/dump_last_modified.csv`.
+2. **Pulled bot vs. human counts for the same 10 pages on May 25, 2025** from the API → `results/api_city_pages_2025-05-25.csv`.
+3. **Looked for prior work** on (a) using Wikipedia city pageviews as a tourism / attention signal and (b) bot contamination in Wikipedia pageviews.
+4. Made the checkpoint slides, the English progress report, and filled in the class update form.
+
+### What we found
+
+**1. The dump and the API are identical: the old labels are gone from both.**
+All 10 pages match exactly (difference = 0 on every row), e.g. São Paulo (pt) 1,251 = 1,251; New York City 13,038 = 13,038. Both public sources now carry Wikimedia's new labels. There is no public copy of the old "human" numbers for March–August 2025.
+
+**2. The rewrite dates confirm it.**
+
+| Data date | File written | User file | Automated file |
+|---|---|---|---|
+| 2024-05-25 | 2024-05-26 (normal) | 520 MB | 227 MB |
+| 2025-04-12 | 2025-09-27 | 538 MB | 480 MB |
+| 2025-05-25 | 2025-09-29/30 | 617 MB | 883 MB |
+| 2025-06-15 | 2025-10-01 | 608 MB | 630 MB |
+| 2025-08-15 | 2025-10-06 | 669 MB | 467 MB |
+| 2025-10-15 | 2025-10-16 (normal) | 622 MB | 406 MB |
+
+Files for April–August 2025 were all rewritten months later. On May 25, 2025 the bot file was larger than the human file; on the same day in 2024 it was less than half the size.
+
+Also: in the March 2025 folder, the file for Mar 20 was written on Mar 21, 2025, but the file for Mar 21 was written on Sep 26, 2025. The rewrite starts exactly at Mar 21.
+
+**3. City pages were hit hard on the peak day.** Bot share on May 25, 2025 (bot / (bot + human)):
+
+| Page | Human | Bot | Bot share |
+|---|---|---|---|
+| pt: Brasília | 452 | 109 | 19.4% |
+| pt: Rio de Janeiro | 957 | 229 | 19.3% |
+| pt: São Paulo | 1,251 | 276 | 18.1% |
+| pt: Lisboa | 461 | 65 | 12.4% |
+| pt: Salvador | 49 | 5 | 9.3% |
+| en: New York City | 13,038 | 3,610 | 21.7% |
+| en: São Paulo | 2,354 | 468 | 16.6% |
+| en: Paris | 5,237 | 775 | 12.9% |
+| en: London | 8,116 | 1,119 | 12.1% |
+| en: Tokyo | 5,415 | 632 | 10.5% |
+
+For comparison, the Portuguese city pages were only 3–4% bots from Jan 1 to Mar 20, 2025 (old labels). Salvador has under 100 views a day, so its numbers are noisy.
+
+**4. Prior work: people use these numbers but trust the "human" label.**
+- Tourism: Alis et al. (WebSci 2015) estimated tourism statistics from Wikipedia pageviews; Khadivi & Ramakrishnan (AAAI 2016) forecast tourism demand; Donovan et al. (Statistical Journal of the IAOS, 2017) found city pageviews correlate with later official tourism indicators; Eustache & Favier (Paris-Dauphine, 2026) linked hotel room-nights to Wikipedia traffic for 704 French cities, 2018–2025.
+- Bots: Wikimedia's own engineers wrote (Phabricator T238357) that bot traffic was about 20% and probably 5–8% higher than measured. They added the "automated" agent type in April 2020. Undetected bots keep showing up (e.g. nl.wiktionary in 2024; a bot on Basque Wikipedia that adjusted its pattern after being caught).
+- 2025: Wikimedia saw unusual "human" traffic from Brazil around May 2025, updated its detection, relabeled March–August 2025, and reported human pageviews about 8% lower than in 2024.
+- Gap: we didn't find prior work auditing bot contamination on city pages specifically.
+
+### What this means for the plan
+The original idea (compare old vs. new labels on the same traffic) is not possible with public data. New plan:
+- Train a detector on the relabeled months (new labels).
+- Apply it to Jan 1–Mar 20, 2025, which still has old labels, to estimate how many "human" views the old filter missed.
+- Use Mar 20 vs. Mar 21, 2025 as a natural experiment (same season, different detector).
+- Validate with injected synthetic bot traffic.
+
+### Next
+- Nov 18–23: city page list from Wikidata; download Mar 14–27, 2025.
+- Nov 24–30: Spark pipeline (parse → Parquet → join on page ID → hourly features).
+- Dec 1–6: detector, validation, city ranking comparison.
+- Dec 7–10: figures, slides, final presentation.
+- Still to check: whether the Internet Archive kept the original 2025 files.
+
+---
+
+## Nov 17, 2026
+
+### What we did
+- Read the modification dates and sizes of all 2,070 daily dump files (Jan 2024–Oct 2026). No big downloads.
+- Pulled daily user / automated / spider views from the API for all projects, English and Portuguese Wikipedia, and the 10 city pages (Jan 2024–Oct 2026).
+- Computed monthly bot share, and bot share 14 days before vs. after the edges of the 2025 rewrite.
+- Ran everything from the laptop browser, since our cloud workspace can't reach Wikimedia. `fetch_week1.py` reproduces the raw data.
+
+### What we found
+- Every daily file for Mar 21–Aug 28, 2025 was rebuilt between Sep 26 and Oct 7, 2025, matching Wikimedia's relabel of March–August 2025.
+- Five batch rewrites since 2024:
+
+| Data dates | Rewritten |
+|---|---|
+| Jun 20 – Sep 7, 2026 | Nov 2026 |
+| Jan 1 – Apr 6, 2026 | May 2026 |
+| Dec 1 – 31, 2025 | Apr 2026 |
+| Mar 21 – Aug 28, 2025 | Sep 26 – Oct 7, 2025 |
+| Jul 5 – Dec 4, 2024 | Jan 2025 |
+
+  So the same day's "human" count can change depending on when you download it.
+- Bot share across all projects: 13.5% in March 2025 → 28.9% in May 2025. Portuguese Wikipedia peaked at 43.8% in August 2025.
+- At the start of the rewrite (Mar 21), bot share rose from 11.8% (14 days before) to 17.0% (14 days after). Can't tell yet how much is the new detector vs. real bot growth.
+- City pages, Jan 1–Mar 20 vs. Mar 21–Aug 28, 2025: pt São Paulo 3.6% → 10.8%, pt Rio 3.4% → 12.8%, pt Brasília 3.4% → 14.3%, en London 5.0% → 11.1%. Tokyo went down (15.6% → 9.8%).
+
+### Files
+- `check_relabel.py` — dump vs. API check for 10 city pages (needs Python; ~5–15 min)
+- `fetch_week1.py` — re-downloads all the week-1 raw data from the API and dump listings
+- `results/` — all tables and the chart (`fig_automated_share_monthly.png`)
+- `raw/pageviews-20250525-user.bz2` — the 617 MB dump file used in the check
+
+### Sources
+- Wikimedia Foundation, "New user trends on Wikipedia," Diff, Oct 17, 2025: https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/
+- Dump files: https://dumps.wikimedia.org/other/pageview_complete/
+- Pageviews API: https://wikimedia.org/api/rest_v1/metrics/pageviews/
+- Phabricator T238357 (bot spikes): https://phabricator.wikimedia.org/T238357
+- Analytics API changelog (automated agent, 2020): https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/changelog.html
+- Alis et al. 2015: https://core.ac.uk/download/42623097.pdf
+- Khadivi & Ramakrishnan 2016: https://ojs.aaai.org/index.php/AAAI/article/view/19078
+- Donovan et al. 2017: https://content.iospress.com/articles/statistical-journal-of-the-iaos/sji160320
+- Eustache & Favier 2026: https://acss-dig.psl.eu/blog/behind-the-content-wikipedia-mobile-views-and-tourism-activity

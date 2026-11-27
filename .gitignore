@@ -1,0 +1,23 @@
+# Raw Wikimedia dump files are 0.2-0.9 GB each, and GitHub rejects files over 100 MB.
+# Keep them in raw/ on your own machine; see raw/README.md for how to get them.
+raw/*
+!raw/README.md
+*.part
+
+# Python and notebooks
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Spark / Parquet output (regenerate from raw/)
+spark-warehouse/
+*.parquet/
+metastore_db/
+derby.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

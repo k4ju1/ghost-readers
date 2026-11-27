@@ -1,0 +1,51 @@
+page,period,user_views_per_day,automated_share_pct
+pt:São_Paulo,2024,1.9k,35
+pt:São_Paulo,2025-01-01..03-20,1.6k,3.6
+pt:São_Paulo,2025-03-21..08-28 (rewritten),1.3k,10.8
+pt:São_Paulo,2025-08-29..12-31,1.2k,8.6
+pt:São_Paulo,2026-01..10,1.1k,8.5
+pt:Rio_de_Janeiro,2024,1.4k,33
+pt:Rio_de_Janeiro,2025-01-01..03-20,1.3k,3.4
+pt:Rio_de_Janeiro,2025-03-21..08-28 (rewritten),1.0k,12.8
+pt:Rio_de_Janeiro,2025-08-29..12-31,1.1k,9.7
+pt:Rio_de_Janeiro,2026-01..10,1.0k,9.9
+pt:Brasília,2024,0.8k,34.8
+pt:Brasília,2025-01-01..03-20,0.6k,3.4
+pt:Brasília,2025-03-21..08-28 (rewritten),0.6k,14.3
+pt:Brasília,2025-08-29..12-31,0.6k,9.4
+pt:Brasília,2026-01..10,0.5k,10.8
+pt:Salvador_(Bahia),2024,0.1k,10
+pt:Salvador_(Bahia),2025-01-01..03-20,0.0k,8.3
+pt:Salvador_(Bahia),2025-03-21..08-28 (rewritten),0.1k,16.8
+pt:Salvador_(Bahia),2025-08-29..12-31,0.1k,25.1
+pt:Salvador_(Bahia),2026-01..10,0.0k,15.2
+pt:Lisboa,2024,0.6k,17.2
+pt:Lisboa,2025-01-01..03-20,0.5k,4.1
+pt:Lisboa,2025-03-21..08-28 (rewritten),0.4k,14.7
+pt:Lisboa,2025-08-29..12-31,0.4k,14.5
+pt:Lisboa,2026-01..10,0.4k,16.3
+en:New_York_City,2024,16.7k,17.6
+en:New_York_City,2025-01-01..03-20,16.1k,13.9
+en:New_York_City,2025-03-21..08-28 (rewritten),14.2k,19.4
+en:New_York_City,2025-08-29..12-31,15.8k,17.9
+en:New_York_City,2026-01..10,12.4k,15.5
+en:Paris,2024,6.6k,26.2
+en:Paris,2025-01-01..03-20,5.7k,11.1
+en:Paris,2025-03-21..08-28 (rewritten),5.3k,15.8
+en:Paris,2025-08-29..12-31,4.8k,27.1
+en:Paris,2026-01..10,5.1k,22.5
+en:London,2024,10.2k,14.4
+en:London,2025-01-01..03-20,9.5k,5
+en:London,2025-03-21..08-28 (rewritten),8.6k,11.1
+en:London,2025-08-29..12-31,8.3k,22.2
+en:London,2026-01..10,7.5k,15.9
+en:São_Paulo,2024,2.7k,13.3
+en:São_Paulo,2025-01-01..03-20,2.5k,6.1
+en:São_Paulo,2025-03-21..08-28 (rewritten),2.4k,12.4
+en:São_Paulo,2025-08-29..12-31,2.7k,17.5
+en:São_Paulo,2026-01..10,2.3k,15.8
+en:Tokyo,2024,6.7k,14.8
+en:Tokyo,2025-01-01..03-20,6.6k,15.6
+en:Tokyo,2025-03-21..08-28 (rewritten),5.8k,9.8
+en:Tokyo,2025-08-29..12-31,5.4k,17.6
+en:Tokyo,2026-01..10,4.4k,14.8
