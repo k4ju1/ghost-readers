@@ -2,6 +2,7 @@
 # Keep them in raw/ on your own machine; see raw/README.md for how to get them.
 raw/*
 !raw/README.md
+!raw/manifest.csv
 *.part
 
 # Python and notebooks
@@ -11,7 +12,9 @@ __pycache__/
 .venv/
 venv/
 
-# Spark / Parquet output (regenerate from raw/)
+# Spark output and fitted models (rebuild with the pipeline; too big for git)
+data/parquet/
+models/
 spark-warehouse/
 *.parquet/
 metastore_db/

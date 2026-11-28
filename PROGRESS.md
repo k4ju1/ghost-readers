@@ -6,6 +6,28 @@ Milestones: Nov 19 checkpoint (form + 1–2 min talk) · Dec 10 final presentati
 
 ---
 
+## Nov 28, 2026
+
+### Why
+Two points from the team chat: (1) the README did not explain the model; Haozheng had mentioned it in class. (2) Danny asked what we do if new labels or format changes make new data look different from old data, and wants it answered in the presentation.
+
+### What we did
+- Wrote the whole pipeline in `pipeline/` (Spark): download with a version manifest and change check; Wikidata city list; dump parser with per-line format checks, quarantine and a per-file format report; page-day features; GBT detector; invariance checks; bot injection test.
+- Settled the model design. Features are built on total traffic (user + automated), which the relabel should not change. The target is the new filter's automated share. Train on new-label days, apply to old-label days, ghost views = predicted share × total − old automated views.
+- Built fake dumps in the real format with known hidden bots and the real quirks: '-' titles, redirects, lines without page_id, broken lines. `tests/smoke_test.sh` runs everything end to end in about 2 minutes.
+- README (en + zh): new sections "The model", "When labels or formats change" (answer to Danny), and a runbook. Added `notebooks/run_on_colab.ipynb`.
+
+### What we found (fake data only)
+- Parser and features reconcile exactly with the generator's counts for every page-day.
+- Ghost share of reported human views in the old-label week: true 7.02%, estimated 6.91% (net); page-level correlation 0.989.
+- Held-out weighted MAE of the share: 0.018 vs. 0.086 for the per-wiki baseline.
+- Injection test: the detector finds bot shapes it saw in training (bursts) but not flat bots far outside the training range, and not bots that copy the human daily rhythm. This is a real limit: the detector only knows what the 2025 filter knew.
+
+### Not done
+- Nothing has run on real dumps. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
+
+---
+
 ## Nov 19, 2026
 
 ### What we did

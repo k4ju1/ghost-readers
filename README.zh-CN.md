@@ -6,7 +6,7 @@
 
 NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu、Haoyi Liu。
 
-**进度**（最后更新 2026-11-19）：第一周的数据核查已经完成。Spark 数据管道和机器人检测器还没有放进这个仓库。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
+**进度**（最后更新 2026-11-28）：第一周的数据核查已经完成。完整的数据管道（下载、解析、特征、检测器、检验）已经用 Spark 写好，并在埋了已知机器人的假数据上端到端跑通。它还没有在真实数据上运行过，因为我们的开发环境连不上 Wikimedia；运行步骤见[运行手册](#运行手册在真实数据上跑管道)。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
 
 ## 背景
 
@@ -81,51 +81,159 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 
 这 10 个页面是手挑的，只能看出方向。Salvador 每天不到 100 次浏览，占比波动很大。
 
-## 接下来的方案
+## 模型
 
-旧标签已经没有了，所以 11-19 定的方案是：
+### 估计什么
 
-1. 用被重写的几个月（新标签）训练一个机器人检测器。
-2. 把它用到 2025-01-01 至 03-20（仍是旧标签）的数据上，估计旧过滤器漏掉了多少"真人"浏览。
-3. 把 2025-03-20 和 03-21 当作自然实验：相邻两天、同一季节，但用的是新旧两套检测规则。
-4. 往数据里注入合成的机器人流量，检验检测器能不能抓出来。
+对每个城市页面、每一天仍带旧标签的数据（到 2025-03-20 为止），模型估计有多少浏览量被旧过滤器算成了真人，但 2025 年的新过滤器会判为机器人。我们把这部分叫**幽灵浏览量（ghost views）**。它是机器人数量的下限：模型只能找出新过滤器能找出的那些。
+
+### 核心思路：特征只用新旧两套标签都认可的量
+
+Wikimedia 重新标注时，是把浏览量从 `user` 文件挪到 `automated` 文件。一个页面的总浏览量（`user + automated`）不应该因此改变；下面的检验 2 专门验证这一点。所以：
+
+```
+新标签日（2025-03-21 起）：总流量的特征 --GBT--> 新过滤器给出的 automated 占比      （训练）
+旧标签日（到 2025-03-20）：总流量的特征 --GBT--> 预测的新过滤器 automated 占比      （应用）
+幽灵浏览量 = 预测占比 × 总浏览量 − 旧过滤器下的 automated 浏览量
+```
+
+所有特征都从总流量算出，所以在新旧两段时间里含义一样。只有预测目标 `share_auto = automated / total` 取决于是哪个过滤器打的标签。模型学的是新过滤器怎么给流量打标签，再把这套规则用到新过滤器从没处理过的日子上。
+
+### 特征
+
+每个页面每天一行，12 个特征全部来自该页面的逐小时总流量（`pipeline/build_features.py`）：
+
+| 特征 | 衡量什么 | 针对哪种机器人模式 |
+|---|---|---|
+| `profile_corr` | 页面 24 小时曲线和当天该维基平均曲线的相关系数 | 没有真人的作息节奏 |
+| `hour_entropy` | 浏览量在 24 小时里分布得多均匀（1 = 完全均匀） | 平铺式爬虫，或集中在一小时的爆发 |
+| `max_hour_share` | 最忙那一小时占当天浏览量的比例 | 单小时爆发 |
+| `roughness` | 相邻小时之间的平均跳动，相对于小时均值 | 爆发式流量 |
+| `active_hours` | 至少有一次浏览的小时数 | 小页面上的爆发 |
+| `spike_ratio` | 当天总量 / 前后各 3 天总量的中位数 | 突然暴涨 |
+| `cross_lang_ratio` | `spike_ratio` 除以同一地点其他语言版本的暴涨倍数 | 只有一个语言版本暴涨 |
+| `wiki_sync` | 同一维基的城市页面里，最忙小时与本页相同的比例 | 很多不相关页面同时被刷 |
+| `desktop_share` | 桌面端浏览量占比 | 爬虫大多是桌面端 |
+| `app_share` | 手机 App 浏览量占比 | 机器人很少用 App |
+| `log_total` | 页面当天的体量 | 不同大小页面的机器人比例不同 |
+| `dow` | 星期几 | 真人的每周节奏 |
+
+这些覆盖了我们提案里列的信号：作息节奏、桌面端与移动端、单小时暴涨、不相关页面同时暴涨、只有一个语言暴涨。
+
+### 模型与训练
+
+- Spark MLlib 梯度提升树（`GBTRegressor`，深度 5，80 棵树），目标是 `share_auto`，维基作为类别变量输入。每行按 √总浏览量 加权，大页面权重更高，但不会把小页面淹没。
+- 基线：每个维基在训练日的平均 automated 占比。
+- 按时间切分：新标签的最后 2 天留作验证；之后再用全部新标签日重新拟合最终模型。
+- 输出（`pipeline/train_detector.py`）：每个页面和每个维基的幽灵浏览量、去掉幽灵浏览量前后的城市排名、特征重要性，所有评分写在 `results/detector_metrics.json`。
+
+### 怎么检验
+
+1. **留出日**。在留出的 2 个新标签日上，预测占比的加权误差，和基线对比。
+2. **核心假设**。如果重新标注只是在两个文件之间挪数字，那么在 2025-03-21 和 08-29 这两个边界，`user` 和 `automated` 会跳变，`user + automated` 不会。`pipeline.validate invariance-api` 用每日 API 总量几分钟就能检验；`invariance-pages` 逐个城市页面检验。如果总量也跳了，幽灵浏览量的估计就要按这个跳变修正，并如实报告。
+3. **自然实验**。2025-03-20 和 21 是相邻两天，但用的是不同的过滤器。对每个页面，模型在最后一个旧标签周预测的新过滤器占比，应该接近第一个新标签周的实际占比；而旧标签下的原始占比不应该接近。
+4. **注入假机器人**。往真实的新标签日里加入已知大小的假机器人流量，分三种形状：24 小时平铺、集中在最安静的一小时、模仿真人作息。然后看检测器认出了多少。
+5. **人工核对（计划中）**。随机抽约 200 个被标记的页面日，按语言和城市大小分层，人工查有没有编辑或新闻能解释这次暴涨。
+
+### 在假数据上的结果
+
+`tests/smoke_test.sh` 会按真实格式生成假数据文件，里面埋了只有新过滤器才能抓到的"隐形"机器人，也带上真实文件的各种格式问题，然后把整个管道跑一遍（约 2 分钟）。2026-11-28 的结果：
+
+| 检验 | 结果 |
+|---|---|
+| 旧标签那一周，幽灵浏览量占报告"真人"浏览量的比例 | 真实 7.02%，估计 6.91%（净值） |
+| 逐页面相关系数：估计 vs. 真实幽灵浏览量 | 0.989（129 个页面） |
+| 留出日的占比误差（加权 MAE） | 0.018，基线为 0.086 |
+| 自然实验：与下一周实际占比的相关系数 | 模型预测 0.88，旧标签原始占比 −0.14 |
+| 注入占流量 10% 的假机器人，被认出的比例 | 爆发型 73%，平铺型 39%，模仿真人作息的认不出（−8%） |
+
+这说明在假设成立时，代码算的东西是对的；但不能说明它在真实流量上效果多好。假机器人比真实的简单，真实数据上的数字会不一样。
+
+### 局限
+
+- **只是下限**。幽灵浏览量只统计 2025 年新过滤器能抓到的机器人。
+- **只认识见过的机器人**。检测器从新过滤器的标签里学习。训练日里没出现过的机器人，或者模仿真人作息的机器人，都找不出来（见注入测试）。树模型也不能外推到训练范围之外。
+- **依赖核心假设**。估计依赖 `user + automated` 在重新标注前后不变。检验 2 会测这一点，无论结果如何都会报告。
+- **流量本身也在变**。2025 年春天机器人流量本身就在增长。用相邻两周训练和应用（03-14 至 20 对 03-21 至 27），可以把这个影响压小。
+- **粒度**。数据文件只给每个页面的逐小时计数，看不到单个请求或 IP。
+
+## 标签或格式变了怎么办
+
+Danny 问：如果数据出现新的标签，或者格式变了，导致新数据和过去的不一样，我们怎么办？这件事已经在我们的数据上发生过三次：
+
+| 变化 | 我们在哪看到的 | 管道怎么处理 |
+|---|---|---|
+| 标签定义变了 | 2025-03-21 至 08-28 被新过滤器重新标注 | 每个页面日都带 `regime`（old / new / other）。模型只在同一套标签内训练，从不混用。特征建立在新旧标签都认可的总流量上，所以模型能把旧标签"翻译"成新标签。 |
+| 文件被悄悄重写 | 2024 年以来 5 批重写（发现 2） | `raw/manifest.csv` 记录每个文件的 `Last-Modified`、大小和 SHA-256。`fetch_dumps --check-only` 发现服务器上有文件变了就返回代码 3。变了的文件重新下载，旧版本保留。每行 Parquet 数据都带着来源文件的快照日期。 |
+| 格式异常和新取值 | 没有 `page_id` 的 5 字段行；大量标题为 `-` 的行；重定向标题；`automated` 这个标签本身也是 2020 年才加的 | 每一行都做检查（字段数、访问方式取值、数字、逐小时编码）。不合格的行进隔离表，绝不悄悄丢掉。`results/format_report.csv` 按文件统计每类问题，出现新类型的行会表现为数字突增。页面按 `page_id` 关联，不按标题。每行都记录 `parser_version`。 |
+
+总的做法分四步：
+
+1. **自动发现变化**：文件版本（manifest）、行格式（格式报告）、数字本身（数据文件 vs. API，以及不变性检验）。
+2. **保留每个版本**：文件和表都不覆盖。`results/` 里的每个数字都能追溯到快照日期和解析器版本。
+3. **不混用标签体系**：新旧标签含义不同，只通过在单一体系内训练、用双方共有特征的模型来比较。
+4. **随时适应**：发现重写后，下载新版本，重跑格式报告和不变性检验，用最新的标签体系重新训练，并按体系分别报告结果。
+
+**展示时可以这样说（英文）**："Labels and formats changed under us. That is exactly what happened to our data in 2025. So the pipeline detects changes automatically, never overwrites old versions, and never mixes label regimes. The model is built on total traffic, which both label versions agree on, so it can translate old labels into new ones."
+
+## 运行手册：在真实数据上跑管道
+
+在 Linux、macOS、WSL 或 Google Colab 上运行（[`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) 包含下面每一步）。在普通 Windows 上，Spark 写 Parquet 需要 Hadoop 的 `winutils`，所以请用 WSL 或 Colab。需要 Python 3.9 或更新版本、Java 11 或更新版本，并运行 `pip install -r requirements.txt`。把 `pipeline/common.py` 里 `USER_AGENT` 的邮箱换成你自己的。
+
+| 步骤 | 命令 | 输出 |
+|---|---|---|
+| 1. 测试环境（约 2 分钟，不用联网） | `bash tests/smoke_test.sh` | 最后输出 `PASS` |
+| 2. 第一次在真实数据上检验核心假设（几分钟） | 先 `python fetch_week1.py`，再 `python -m pipeline.validate invariance-api` | `results/invariance_check_api.csv` |
+| 3. 城市页面清单 | `python -m pipeline.city_pages`（或 `cp data/city_pages_seed.csv data/city_pages.csv`，用第一周的 10 个页面） | `data/city_pages.csv` |
+| 4. 下载 2025-03-14 至 27 | `python -m pipeline.fetch_dumps --dates 2025-03-14:2025-03-27` | `raw/*.bz2`、`raw/manifest.csv` |
+| 5. 解析 | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27` | `data/parquet/pageviews`、`results/format_report.csv` |
+| 6. 特征 | `python -m pipeline.build_features` | `data/parquet/page_day` |
+| 7. 检测器 | `python -m pipeline.train_detector` | `results/detector_metrics.json`、`results/ghost_by_*.csv`、`results/ranking_change.csv` |
+| 8. 检验 | `python -m pipeline.validate invariance-pages` 和 `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`、`results/injection_test.csv` |
+| 9. 保存 | 提交 `results/`、`data/city_pages.csv`、`raw/manifest.csv`，并在 PROGRESS.md 里加一条带日期的记录 | |
+
+大小和耗时：
+
+- 2025-03-14 至 27 的 28 个文件大约 13 GB。这是根据 `results/dump_last_modified.csv` 里的文件大小估的。
+- 解析步骤还没在真实文件上计时。它会把每个文件读两遍，一遍做格式报告，一遍做筛选；加 `--skip-report` 可以省掉一遍。
+- 要扩大规模，可以增加训练用的新标签日（比如 4 到 8 月每隔 7 天取一天），以及要打分的旧标签日（2025-01-01 至 03-13）。在 NYU HPC 上，按节点配置设置 `SPARK_MASTER` 和 `SPARK_DRIVER_MEMORY`。
+
+## 第一周的脚本
+
+第一周的两个脚本只用 Python 标准库。运行前把脚本里 `USER_AGENT` 的邮箱换成你自己的。
+
+| 命令 | 做什么 | 耗时和大小 | 输出 |
+|---|---|---|---|
+| `python check_relabel.py --headers-only` | 读取 6 个日期的 user 和 automated 数据文件的大小与 `Last-Modified` | 几秒 | `results/dump_last_modified.csv` |
+| `python check_relabel.py` | 先做上一步，再下载 2025-05-25 的 user 文件，逐行找出 10 个城市页面，和 API 对比 | 下载 617 MB，约 5–15 分钟 | `raw/pageviews-20250525-user.bz2`、`results/dump_vs_api_2025-05-25.csv` |
+| `python check_relabel.py --date YYYY-MM-DD` | 对另一天做同样的核对 | 一个 user 数据文件 | `results/dump_vs_api_YYYY-MM-DD.csv` |
+| `python fetch_week1.py` | 2024 年 1 月至 2026 年 10 月的数据文件生成时间；全部项目、英文、葡文和 10 个城市页面的每日 user、automated、spider 浏览量 | 73 个小请求，不下载大文件 | `results/raw_week1/*.csv` |
+
+`fetch_week1.py` 会在 `results/raw_week1/` 下生成三个文件：`dump_file_dates.csv`、`api_aggregate_daily.csv`、`api_city_pages_daily.csv`。这几个文件很小，请提交到仓库，并在提交信息里写上运行日期，因为 Wikimedia 以后可能还会改这些数字。
 
 ## 仓库结构
 
 ```
 .
-├── README.md              英文说明
-├── README.zh-CN.md        本文件
-├── PROGRESS.md            按日期的工作日志（11-17、11-19），英文
-├── check_relabel.py       某一天 10 个城市页面的数据文件 vs. API 核对
-├── fetch_week1.py         重新下载 results/ 背后的原始数据
-├── raw/                   大的数据文件，不进 git（见 raw/README.md）
-└── results/               第一周的结果表和图
+├── README.md / README.zh-CN.md   说明文件，英文版和中文版
+├── PROGRESS.md                   按日期的工作日志（英文）
+├── requirements.txt              Spark 管道需要的 Python 包
+├── check_relabel.py              第一周：某一天 10 个城市页面的数据文件 vs. API 核对
+├── fetch_week1.py                第一周：每日 API 计数和数据文件生成时间
+├── pipeline/
+│   ├── common.py                 标签体系的日期、User-Agent、文件名
+│   ├── fetch_dumps.py            下载数据文件；文件版本清单；变化检查
+│   ├── city_pages.py             从 Wikidata 取城市和地标页面
+│   ├── parse_dumps.py            Spark：解析、格式检查、隔离、筛出城市页面
+│   ├── build_features.py         Spark：每个页面每天一行，12 个特征
+│   ├── train_detector.py         Spark MLlib：用新标签训练，给旧标签日打分
+│   └── validate.py               不变性检验和注入测试
+├── tests/                        埋了已知机器人的假数据；端到端冒烟测试
+├── notebooks/run_on_colab.ipynb  运行手册的 Colab 笔记本版
+├── data/city_pages_seed.csv      第一周的 10 个页面，用于快速试跑
+├── raw/                          数据文件（不进 git）和 manifest.csv（进 git）
+└── results/                      结果表和图
 ```
-
-## 怎么运行脚本
-
-需要 Python 3.8 或更新版本（只用标准库），并且能直接访问 `dumps.wikimedia.org` 和 `wikimedia.org`。
-
-1. 克隆仓库：
-
-   ```
-   git clone https://github.com/k4ju1/ghost-readers.git
-   cd ghost-readers
-   ```
-
-2. Wikimedia 要求每个请求的 User-Agent 里带联系方式。打开 `check_relabel.py` 和 `fetch_week1.py`，把 `USER_AGENT` 里的邮箱换成你自己的。
-
-3. 按需运行：
-
-   | 命令 | 做什么 | 耗时和大小 | 输出 |
-   |---|---|---|---|
-   | `python check_relabel.py --headers-only` | 读取 6 个日期的 user 和 automated 数据文件的大小与 `Last-Modified` | 几秒 | `results/dump_last_modified.csv` |
-   | `python check_relabel.py` | 先做上一步，再下载 2025-05-25 的 user 文件，逐行找出 10 个城市页面，和 API 对比 | 下载 617 MB，约 5–15 分钟 | `raw/pageviews-20250525-user.bz2`、`results/dump_vs_api_2025-05-25.csv` |
-   | `python check_relabel.py --date YYYY-MM-DD` | 对另一天做同样的核对 | 一个 user 数据文件 | `results/dump_vs_api_YYYY-MM-DD.csv` |
-   | `python fetch_week1.py` | 2024 年 1 月至 2026 年 10 月的数据文件生成时间；全部项目、英文、葡文和 10 个城市页面的每日 user、automated、spider 浏览量 | 73 个小请求，不下载大文件 | `results/raw_week1/*.csv` |
-
-`fetch_week1.py` 会在 `results/raw_week1/` 下生成三个文件：`dump_file_dates.csv`、`api_aggregate_daily.csv`、`api_city_pages_daily.csv`。这几个文件很小，请提交到仓库，并在提交信息里写上运行日期，因为 Wikimedia 以后可能还会改这些数字。
 
 ## `results/` 里每个文件是怎么来的
 
@@ -145,11 +253,14 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 - automated 占比 = automated / (user + automated)，不含 spider。这和 `api_city_pages_2025-05-25.csv` 的每一行完全一致，和 `monthly_agent_share.csv` 的每一行在四舍五入误差内一致。葡文的几行最多差 0.6 个百分点，因为浏览量那两列只保留到 0.1 百万。
 - 还不确定的：`city_pages_by_period.csv` 里时段占比是"浏览量加总后相除"还是"每日占比取平均"；`dump_regeneration_windows.csv` 里，数据日期和 `Last-Modified` 相隔多少天才算"被重写"。
 
-待办清单的第一项，就是写脚本把这些表重新算出来。
+待办清单里有一项就是写脚本把这些表重新算出来。
+
+管道在真实数据上运行后，会往 `results/` 里加这些文件（目前还没有）：`format_report.csv`、`detector_metrics.json`、`feature_importance.csv`、`ghost_by_page.csv`、`ghost_by_wiki.csv`、`ranking_change.csv`、`boundary_consistency.csv`、`invariance_check_api.csv`、`invariance_check_pages.csv`、`injection_test.csv`。每个脚本开头的说明里写了它的输出。
 
 ## 数据说明
 
 - **数据文件格式**：每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。有些行没有 `page_id`，只有 5 个字段，所以 `check_relabel.py` 从右往左按位置读数字字段。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
+- **标题不可靠，page ID 可靠**：很多行的标题是 `-`（Phabricator T365321），重定向也以各自的标题出现。在 Wikimedia 的浏览量数据表里，page ID 指向重定向之后的那篇文章（Johnson，"Analysis gotchas"）。所以管道先查出清单里每个标题对应的 page ID，再保留所有带这个 ID 的行。
 - **命名**：数据文件和 API 里的维基代码都写成 `pt.wikipedia` 这样。页面标题用下划线（`São_Paulo`），传给 API 时要做 URL 编码。
 - **重写**：见发现 2。一个数字只有和对应文件的 `Last-Modified` 一起记下来才能复现。
 - **小页面**：每天浏览量低于约 100 的页面（比如葡文 Salvador），占比波动很大。
@@ -157,24 +268,28 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 
 ## 待办
 
-仓库里没有 2026-11-19 之后的内容。下面的目标日期来自 11-19 的计划。如果你在仓库外已经做了其中某项，请把代码放进来，并在 PROGRESS.md 里加一条带日期的记录。
+目标日期来自 11-19 的计划，11-28 更新。如果你在仓库外已经做了其中某项，请把代码放进来，并在 PROGRESS.md 里加一条带日期的记录。
 
+- [x] Spark 管道：带版本清单的下载、带格式检查的解析、按 `page_id` 关联、页面日特征（11-28 写完代码；只在假数据上测过）。
+- [x] 检测器和检验：用新标签训练 GBT、幽灵浏览量、排名变化、不变性检验、注入测试（11-28 写完代码；只在假数据上测过）。
+- [ ] **先跑运行手册第 2 步**：用每日 API 总量做不变性检验。几分钟就能跑完，能告诉我们模型的核心假设成不成立。
+- [ ] 从 Wikidata 生成城市页面清单（`pipeline.city_pages`）。查询还没在真实服务上跑过，第一次运行时检查它打印的数量。
+- [ ] 下载 2025-03-14 至 27，跑运行手册第 4–8 步（目标 12-01 至 12-04）。
+- [ ] 人工核对约 200 个被标记的页面日（目标 12-04 至 12-06）。
 - [ ] 写 `analyze_week1.py`：从 `results/raw_week1/` 重新算出 `results/` 里 11-17 的每张表和那张图，和现有文件核对数字，并确定上面列出的几个定义。
-- [ ] 从 Wikidata 整理城市、街区和地标页面清单（目标 11-18 至 11-23）。
-- [ ] 把 2025-03-14 至 03-27 的 user 和 automated 数据文件下载到 `raw/`（目标 11-18 至 11-23）。user 文件每天约 0.5–0.6 GB；我们查过的 automated 文件在 0.2–0.9 GB 之间。
-- [ ] Spark 管道：解析数据文件，写成 Parquet，按 `page_id` 关联，构建逐小时特征（目标 11-24 至 11-30）。
-- [ ] 检测器；用注入的合成机器人流量做验证；比较修正前后的城市排名（目标 12-01 至 12-06）。
-- [ ] 图表、slides、期末展示（12-07 至 12-10）。
-- [ ] 查一下 Internet Archive 有没有保存 2025 年 3–8 月的原始数据文件。如果有，新旧标签对比就能做了。
+- [ ] 图表、slides、期末展示（12-07 至 12-10），把"标签或格式变了怎么办"的回答放进去。
+- [ ] 查一下 Internet Archive 有没有保存 2025 年 3–8 月的原始数据文件。如果有，就能直接对比新旧标签，这也是对模型最好的检验。
 - [ ] 可能的第二个案例：Phabricator 任务 T413027 报告，2025 年 11 月起"user"流量虚高，其中很多来自越南，经过一家被爬虫使用的住宅代理服务商。它的时间和发现 2 里两批重写的数据日期重叠（2025 年 12 月，以及 2026-01-01 至 04-06）。
 
 ## 参考来源
 
-访问日期：2026-11-27。完整引用格式见 [英文 README](README.md#sources)。
+访问日期：2026-11-27 至 28。完整引用格式见 [英文 README](README.md#sources)。
 
 - Wikimedia Foundation，"New user trends on Wikipedia"，*Diff*，2025-10-17：<https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/>
 - Phabricator T238357（大流量机器人尖峰检测）：<https://phabricator.wikimedia.org/T238357>
 - Phabricator T413027（2025 年 11 月起 user 流量虚高）：<https://phabricator.wikimedia.org/T413027>
+- Phabricator T365321（数据文件里大量行的标题是 '-'）：<https://phabricator.wikimedia.org/T365321>
+- Isaac Johnson（Wikimedia 基金会），"Analysis gotchas"：<https://meta.wikimedia.org/wiki/User:Isaac_(WMF)/Analysis_gotchas>
 - Analytics API 更新日志（2020-04-29 加入 automated 类型）：<https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/changelog.html>
 - Analytics API 浏览量与 agent 类型说明：<https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/concepts/page-views.html>
 - 浏览量数据文件（`pageview_complete`）说明：<https://dumps.wikimedia.org/other/pageview_complete/readme.html>

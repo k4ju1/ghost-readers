@@ -6,7 +6,7 @@ How much of Wikipedia's "human" traffic to city, neighborhood and landmark pages
 
 Course project for the NYU Big Data class, fall 2026. Team: Kevin Lin, Haozheng Liu, Haoyi Liu.
 
-**Status (last update Nov 19, 2026):** the week-1 data audit is done. The Spark pipeline and the bot detector are not in this repo yet. Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md).
+**Status (last update Nov 28, 2026):** the week-1 data audit is done. The full pipeline (download, parse, features, detector, checks) is written in Spark and passes an end-to-end test on fake data with known hidden bots. It has not been run on real dumps yet, because our build machine cannot reach Wikimedia; the [runbook](#runbook-run-the-pipeline-on-real-data) lists the steps. Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md).
 
 ## Background
 
@@ -81,51 +81,159 @@ From Jan 1 to Mar 20, 2025 (old labels), four of the five Portuguese pages had a
 
 We picked these 10 pages by hand, so they show direction only. Salvador gets under 100 views a day, so its shares are noisy.
 
-## Plan from here
+## The model
 
-Since the old labels are gone, the Nov 19 plan is:
+### What it estimates
 
-1. Train a bot detector on the rewritten months, which carry the new labels.
-2. Apply it to Jan 1 – Mar 20, 2025, which still carry the old labels, to estimate how many "human" views the old filter missed.
-3. Treat Mar 20 vs. Mar 21, 2025 as a natural experiment: adjacent days, same season, different detector.
-4. Validate the detector by injecting synthetic bot traffic and checking that it is caught.
+For every city page and every day that still carries the old labels (up to Mar 20, 2025), the model estimates how many views the old bot filter counted as human but the 2025 filter would have called automated. We call these **ghost views**. They are a lower bound on bots: the model only finds what the 2025 filter can find.
+
+### Key idea: build features on what both label versions agree on
+
+Wikimedia's relabel moved views from the `user` file to the `automated` file. It should not have changed how many views a page got in total (`user + automated`); check 2 below tests that. So:
+
+```
+new-label days (Mar 21, 2025 on):  features of total traffic --GBT--> automated share given by the NEW filter   (train)
+old-label days (to Mar 20, 2025):  features of total traffic --GBT--> predicted NEW-filter automated share      (apply)
+ghost views = predicted share x total views - automated views under the OLD filter
+```
+
+Every feature is computed from total traffic, so it means the same thing on old and new days. Only the target, `share_auto = automated / total`, depends on which filter wrote the labels. The model learns how the new filter labels traffic and applies that to days the new filter never saw.
+
+### Features
+
+One row per page and day. All 12 features come from that page's total hourly traffic (`pipeline/build_features.py`):
+
+| Feature | What it measures | Bot pattern it targets |
+|---|---|---|
+| `profile_corr` | Correlation of the page's 24-hour curve with the wiki's average curve that day | No human daily rhythm |
+| `hour_entropy` | How evenly views spread over 24 hours (1 = even) | Flat crawlers, or all-in-one-hour bursts |
+| `max_hour_share` | Share of the day's views in the busiest hour | Single-hour bursts |
+| `roughness` | Average hour-to-hour jump relative to the hourly mean | Bursty traffic |
+| `active_hours` | Hours with at least one view | Bursts on small pages |
+| `spike_ratio` | Today's total / median of the 3 days before and after | Sudden spikes |
+| `cross_lang_ratio` | `spike_ratio` divided by the same place's spike ratio in other languages | Spike in one language only |
+| `wiki_sync` | Share of the wiki's city pages whose busiest hour is the same hour | Many unrelated pages hit at once |
+| `desktop_share` | Share of views from desktop | Crawlers are mostly desktop |
+| `app_share` | Share of views from the mobile app | Bots rarely use the app |
+| `log_total` | Size of the page that day | Different bot rates by page size |
+| `dow` | Day of week | Weekly human rhythm |
+
+These cover the signals in our proposal: daily rhythm, desktop vs. mobile, single-hour spikes, spikes shared by unrelated pages, and spikes in one language only.
+
+### Model and training
+
+- Spark MLlib gradient-boosted trees (`GBTRegressor`, depth 5, 80 trees), target `share_auto`, the wiki as a categorical input. Rows are weighted by √total, so big pages count more without drowning out small ones.
+- Baseline: each wiki's average automated share on the training days.
+- Time split: the last 2 new-label days are held out for validation; the final model is then refit on all new-label days.
+- Outputs (`pipeline/train_detector.py`): ghost views per page and per wiki, city rankings before and after removing ghost views, feature importance, and all scores in `results/detector_metrics.json`.
+
+### How we check it
+
+1. **Held-out days.** Weighted error of the predicted share on the 2 held-out new-label days, compared with the baseline.
+2. **The assumption.** If the relabel only moved views between files, `user` and `automated` jump at Mar 21 and Aug 29, 2025, but `user + automated` does not. `pipeline.validate invariance-api` tests this on daily API totals in minutes; `invariance-pages` tests it per city page. If the total does jump, the ghost estimate has to be corrected by that jump, and we report it.
+3. **Natural experiment.** Mar 20 and 21, 2025 are adjacent days with different filters. For each page, the predicted new-filter share in the last old-label week should be close to the actual share in the first new-label week. The raw old-label share should not be.
+4. **Injected bots.** We add fake bot traffic of known size to real new-label days in three shapes: flat over 24 hours, a burst in the quietest hour, and a copy of the human daily rhythm. We then measure how much of it the detector counts.
+5. **Manual check (planned).** About 200 randomly chosen flagged page-days, spread across languages and city sizes, checked by hand for edits or news that would explain a spike.
+
+### Result on synthetic data
+
+`tests/smoke_test.sh` builds fake dumps in the real format. They contain known "evasive" bots that only the new filter catches, plus the format quirks of real files. It then runs the whole pipeline (about 2 minutes). Results from Nov 28, 2026:
+
+| Check | Result |
+|---|---|
+| Ghost share of reported human views, old-label week | true 7.02%, estimated 6.91% (net) |
+| Page-level correlation, estimated vs. true ghost views | 0.989 (129 pages) |
+| Held-out error of the share (weighted MAE) | 0.018, vs. 0.086 for the baseline |
+| Natural experiment: correlation with next week's actual share | 0.88 for the prediction, −0.14 for the raw old-label share |
+| Injected bots at 10% of traffic, share detected | burst 73%, flat 39%, human-like rhythm none (−8%) |
+
+This shows the code computes what it should when the assumption holds. It does not show how well it works on real traffic. The fake bots are simpler than real ones, so real numbers will differ.
+
+### Limits
+
+- **Lower bound.** Ghost views only count bots the 2025 filter would catch.
+- **Only known bot types.** The detector learns from what the new filter labeled. Bots that look like nothing in the training days, or that copy the human daily rhythm, are not found (injection test). Tree models also do not extrapolate beyond the training range.
+- **The assumption.** The estimate relies on `user + automated` staying the same through the relabel. Check 2 tests this; we report the result either way.
+- **Traffic changes too.** Bot traffic itself grew in spring 2025. Training and scoring on adjacent weeks (Mar 14–20 vs. Mar 21–27) keeps that small.
+- **Granularity.** The dumps give hourly counts per page, not individual requests or IP addresses.
+
+## When labels or formats change
+
+Danny asked what we do if new labels, or changes in format, make new data look different from old data. It has already happened to our data in three ways:
+
+| Change | Where we saw it | What the pipeline does |
+|---|---|---|
+| Labels redefined | Mar 21 – Aug 28, 2025 relabeled by a new bot filter | Every page-day carries a `regime` (old / new / other). The model trains within one regime and never mixes them. Features are built on total traffic, which both regimes agree on, so the model can translate old labels into new ones. |
+| Files rewritten without notice | Five rewrite batches since 2024 (finding 2) | `raw/manifest.csv` records each file's `Last-Modified`, size and SHA-256. `fetch_dumps --check-only` exits with code 3 if any file changed on the server. A changed file is downloaded again and the old copy is kept. Every Parquet row carries its file's snapshot date. |
+| Format quirks and new values | Lines without `page_id` (5 fields); many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each problem per file, so a new kind of line shows up as a jump. Pages are joined on `page_id`, not title. Every row records the `parser_version`. |
+
+The general approach, in four steps:
+
+1. **Detect** changes automatically: file versions (manifest), line format (format report), and the numbers themselves (dump vs. API, and the invariance check).
+2. **Keep every version.** Never overwrite a file or a table. Every number in `results/` can be traced to a snapshot date and a parser version.
+3. **Never mix regimes.** Old and new labels mean different things, so they are compared only through a model trained within one regime, on features both regimes share.
+4. **Adapt.** When a rewrite is detected: download it, rerun the format report and the invariance check, retrain on the newest regime, and report results per regime.
+
+**For the presentation:** "Labels and formats changed under us. That is exactly what happened to our data in 2025. So the pipeline detects changes automatically, never overwrites old versions, and never mixes label regimes. The model is built on total traffic, which both label versions agree on, so it can translate old labels into new ones."
+
+## Runbook: run the pipeline on real data
+
+Run on Linux, macOS, WSL or Google Colab ([`notebooks/run_on_colab.ipynb`](notebooks/run_on_colab.ipynb) does every step below). On plain Windows, Spark needs Hadoop's `winutils` to write Parquet, so use WSL or Colab. You need Python 3.9 or newer, Java 11 or newer, and `pip install -r requirements.txt`. Put your own email in `USER_AGENT` in `pipeline/common.py`.
+
+| Step | Command | Output |
+|---|---|---|
+| 1. Test the setup (about 2 min, no internet) | `bash tests/smoke_test.sh` | Ends with `PASS` |
+| 2. First real check of the assumption (minutes) | `python fetch_week1.py` then `python -m pipeline.validate invariance-api` | `results/invariance_check_api.csv` |
+| 3. City page list | `python -m pipeline.city_pages` (or `cp data/city_pages_seed.csv data/city_pages.csv` for the 10 week-1 pages) | `data/city_pages.csv` |
+| 4. Download Mar 14–27, 2025 | `python -m pipeline.fetch_dumps --dates 2025-03-14:2025-03-27` | `raw/*.bz2`, `raw/manifest.csv` |
+| 5. Parse | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27` | `data/parquet/pageviews`, `results/format_report.csv` |
+| 6. Features | `python -m pipeline.build_features` | `data/parquet/page_day` |
+| 7. Detector | `python -m pipeline.train_detector` | `results/detector_metrics.json`, `results/ghost_by_*.csv`, `results/ranking_change.csv` |
+| 8. Checks | `python -m pipeline.validate invariance-pages` and `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`, `results/injection_test.csv` |
+| 9. Save | Commit `results/`, `data/city_pages.csv`, `raw/manifest.csv`; add a dated entry to PROGRESS.md | |
+
+Size and time:
+
+- The 28 files for Mar 14–27, 2025 are roughly 13 GB. This is an estimate from the file sizes in `results/dump_last_modified.csv`.
+- We have not timed the parse on real files. It reads every file twice, once for the format report and once to filter; `--skip-report` saves one pass.
+- To scale up, add more new-label days for training (for example every 7th day from April to August) and more old-label days to score (Jan 1 – Mar 13, 2025). On NYU HPC, set `SPARK_MASTER` and `SPARK_DRIVER_MEMORY` for the node.
+
+## Week-1 scripts
+
+The two scripts from week 1 use only the Python standard library. Before running them, replace the email in their `USER_AGENT` with your own.
+
+| Command | What it does | Time and size | Output |
+|---|---|---|---|
+| `python check_relabel.py --headers-only` | Reads size and `Last-Modified` of the user and automated dump files for 6 dates | Seconds | `results/dump_last_modified.csv` |
+| `python check_relabel.py` | The above, then downloads the user dump for 2025-05-25, scans every row for the 10 city pages, and compares with the API | 617 MB download; about 5–15 min | `raw/pageviews-20250525-user.bz2`, `results/dump_vs_api_2025-05-25.csv` |
+| `python check_relabel.py --date YYYY-MM-DD` | Same check for another day | One user dump file | `results/dump_vs_api_YYYY-MM-DD.csv` |
+| `python fetch_week1.py` | Dump file dates for Jan 2024 – Oct 2026; daily user, automated and spider views from the API for all projects, en, pt and the 10 city pages | 73 small requests, no large downloads | `results/raw_week1/*.csv` |
+
+`fetch_week1.py` writes three files to `results/raw_week1/`: `dump_file_dates.csv`, `api_aggregate_daily.csv` and `api_city_pages_daily.csv`. Commit them with the date you ran the script in the commit message. They are small, and Wikimedia may rewrite the numbers later.
 
 ## Repository layout
 
 ```
 .
-├── README.md              this file
-├── README.zh-CN.md        Chinese version of this file
-├── PROGRESS.md            dated work log: what we did and found on Nov 17 and Nov 19
-├── check_relabel.py       dump vs. API check for 10 city pages on one day
-├── fetch_week1.py         re-downloads the raw data behind results/
-├── raw/                   large dump files; ignored by git (see raw/README.md)
-└── results/               tables and the chart from week 1
+├── README.md / README.zh-CN.md   this file, in English and Chinese
+├── PROGRESS.md                   dated work log
+├── requirements.txt              Python packages for the Spark pipeline
+├── check_relabel.py              week 1: dump vs. API check for 10 city pages on one day
+├── fetch_week1.py                week 1: daily API counts and dump file dates
+├── pipeline/
+│   ├── common.py                 dates of the label regimes, User-Agent, file names
+│   ├── fetch_dumps.py            download dumps; manifest of file versions; change check
+│   ├── city_pages.py             city and landmark pages from Wikidata
+│   ├── parse_dumps.py            Spark: parse, check format, quarantine, keep city pages
+│   ├── build_features.py         Spark: one row per page and day, 12 features
+│   ├── train_detector.py         Spark MLlib: train on new labels, score old-label days
+│   └── validate.py               invariance checks and bot injection test
+├── tests/                        fake dumps with known bots; end-to-end smoke test
+├── notebooks/run_on_colab.ipynb  the runbook as a Colab notebook
+├── data/city_pages_seed.csv      the 10 week-1 pages, for a quick first run
+├── raw/                          dump files (ignored by git) and manifest.csv (kept)
+└── results/                      tables and charts
 ```
-
-## How to run the scripts
-
-You need Python 3.8 or newer (standard library only) and direct internet access to `dumps.wikimedia.org` and `wikimedia.org`.
-
-1. Clone the repo:
-
-   ```
-   git clone https://github.com/k4ju1/ghost-readers.git
-   cd ghost-readers
-   ```
-
-2. Wikimedia asks every client to send a User-Agent with a contact address. Open `check_relabel.py` and `fetch_week1.py` and replace the email in `USER_AGENT` with your own.
-
-3. Run what you need:
-
-   | Command | What it does | Time and size | Output |
-   |---|---|---|---|
-   | `python check_relabel.py --headers-only` | Reads size and `Last-Modified` of the user and automated dump files for 6 dates | Seconds | `results/dump_last_modified.csv` |
-   | `python check_relabel.py` | The above, then downloads the user dump for 2025-05-25, scans every row for the 10 city pages, and compares with the API | 617 MB download; about 5–15 min | `raw/pageviews-20250525-user.bz2`, `results/dump_vs_api_2025-05-25.csv` |
-   | `python check_relabel.py --date YYYY-MM-DD` | Same check for another day | One user dump file | `results/dump_vs_api_YYYY-MM-DD.csv` |
-   | `python fetch_week1.py` | Dump file dates for Jan 2024 – Oct 2026; daily user, automated and spider views from the API for all projects, en, pt and the 10 city pages | 73 small requests, no large downloads | `results/raw_week1/*.csv` |
-
-`fetch_week1.py` writes three files to `results/raw_week1/`: `dump_file_dates.csv`, `api_aggregate_daily.csv` and `api_city_pages_daily.csv`. Commit them with the date you ran the script in the commit message. They are small, and Wikimedia may rewrite the numbers later.
 
 ## How the files in `results/` were made
 
@@ -147,9 +255,12 @@ The Nov 17 tables came from the same API endpoints and directory listings that `
 
 The first item in Next steps is to rebuild these tables with a script.
 
+The pipeline adds these files to `results/` when it runs on real data (none yet): `format_report.csv`, `detector_metrics.json`, `feature_importance.csv`, `ghost_by_page.csv`, `ghost_by_wiki.csv`, `ranking_change.csv`, `boundary_consistency.csv`, `invariance_check_api.csv`, `invariance_check_pages.csv` and `injection_test.csv`. Each script's docstring describes its outputs.
+
 ## Data notes
 
 - **Dump format.** Each daily file (`pageviews-YYYYMMDD-user.bz2`, `...-automated.bz2`) is bzip2 text, one row per wiki, page and access method. A row is `wiki title page_id access daily_total hourly_counts`, separated by spaces. Some rows have no `page_id` and only 5 fields, so `check_relabel.py` reads the numeric fields by position from the right. In `hourly_counts`, hours are encoded as letters (A = 0 through X = 23).
+- **Titles are unreliable; page IDs are not.** Many dump lines have `-` as the title (Phabricator T365321), and redirects appear under their own titles. In Wikimedia's pageview tables the page ID is the article after redirects (Johnson, "Analysis gotchas"). So the pipeline looks up each listed title's page ID once and then keeps every line with that ID.
 - **Names.** Wiki codes look like `pt.wikipedia` in both the dump and the API. Titles use underscores (`São_Paulo`), and the API needs them URL-encoded.
 - **Rewrites.** See finding 2. A number is only reproducible together with the file's `Last-Modified` date.
 - **Small pages.** Pages with under about 100 views a day, such as pt Salvador, give noisy shares.
@@ -157,24 +268,28 @@ The first item in Next steps is to rebuild these tables with a script.
 
 ## Next steps
 
-Nothing in this repo is dated after Nov 19, 2026. The target dates below are from the Nov 19 plan. If you did any of this outside the repo, add the code here and a dated entry to PROGRESS.md.
+Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this outside the repo, add the code here and a dated entry to PROGRESS.md.
 
+- [x] Spark pipeline: download with version manifest, parse with format checks, join on `page_id`, page-day features (code done Nov 28; tested on fake data only).
+- [x] Detector and checks: GBT on new labels, ghost views, ranking change, invariance checks, injection test (code done Nov 28; tested on fake data only).
+- [ ] **Run step 2 of the runbook first**: the invariance check on daily API totals. It takes minutes and tells us whether the model's assumption holds.
+- [ ] Build the city page list from Wikidata (`pipeline.city_pages`). The query has not been run against the live service yet; check the counts it prints.
+- [ ] Download Mar 14–27, 2025 and run steps 4–8 of the runbook (target Dec 1–4).
+- [ ] Manual check of about 200 flagged page-days (target Dec 4–6).
 - [ ] Write `analyze_week1.py`: rebuild every Nov 17 table and the chart in `results/` from `results/raw_week1/`, check the numbers against the current files, and settle the definitions listed above.
-- [ ] Build the list of city, neighborhood and landmark pages from Wikidata (target Nov 18–23).
-- [ ] Download the user and automated dumps for Mar 14–27, 2025 into `raw/` (target Nov 18–23). User files are about 0.5–0.6 GB a day; automated files were 0.2–0.9 GB in the files we checked.
-- [ ] Spark pipeline: parse the dumps, write Parquet, join on `page_id`, build hourly features (target Nov 24–30).
-- [ ] Detector, validation with injected synthetic bot traffic, comparison of city rankings before and after correction (target Dec 1–6).
-- [ ] Figures, slides, final presentation (Dec 7–10).
-- [ ] Check whether the Internet Archive kept the original March–August 2025 dump files. If it did, the old-vs-new comparison becomes possible.
+- [ ] Figures, slides, final presentation (Dec 7–10). Include the "When labels or formats change" answer.
+- [ ] Check whether the Internet Archive kept the original March–August 2025 dump files. If it did, the old-vs-new comparison becomes possible directly, and it would be the best test of the model.
 - [ ] Possible second case: Phabricator task T413027 reports inflated "user" traffic since November 2025, much of it from Vietnam through a residential proxy provider used by scrapers. Its timing overlaps the data dates of two rewrite batches in finding 2 (Dec 2025 and Jan 1 – Apr 6, 2026).
 
 ## Sources
 
-Accessed Nov 27, 2026.
+Accessed Nov 27–28, 2026.
 
 - Wikimedia Foundation. "New user trends on Wikipedia." *Diff*, Oct 17, 2025. <https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/>
 - Wikimedia Phabricator. T238357 (high-volume bot spike detection). <https://phabricator.wikimedia.org/T238357>
 - Wikimedia Phabricator. T413027, "Inflated user traffic since November 2025." <https://phabricator.wikimedia.org/T413027>
+- Wikimedia Phabricator. T365321, "Pageviews complete dumps have lots of rows with article name = '-'." <https://phabricator.wikimedia.org/T365321>
+- Johnson, I. (Wikimedia Foundation). "Analysis gotchas." Meta-Wiki user page. <https://meta.wikimedia.org/wiki/User:Isaac_(WMF)/Analysis_gotchas>
 - Wikimedia Analytics API changelog (2020-04-29: automated agent type). <https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/changelog.html>
 - Wikimedia Analytics API, page views and agent types. <https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/concepts/page-views.html>
 - Pageview dumps (`pageview_complete`) and readme. <https://dumps.wikimedia.org/other/pageview_complete/readme.html>

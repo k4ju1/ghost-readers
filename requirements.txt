@@ -1,0 +1,7 @@
+# Week-1 scripts (check_relabel.py, fetch_week1.py), pipeline/fetch_dumps.py and
+# pipeline/city_pages.py use only the Python standard library.
+# The Spark pipeline needs these, plus Java 11 or newer:
+pyspark>=3.5,<4.1
+pandas>=2.0
+pyarrow>=14
+numpy>=1.24
