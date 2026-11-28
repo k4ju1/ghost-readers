@@ -1,0 +1,76 @@
+{
+  "train_dates": [
+    "2025-03-21",
+    "2025-03-25"
+  ],
+  "valid_dates": [
+    "2025-03-26",
+    "2025-03-27"
+  ],
+  "features": [
+    "log_total",
+    "hour_entropy",
+    "max_hour_share",
+    "active_hours",
+    "roughness",
+    "profile_corr",
+    "desktop_share",
+    "app_share",
+    "spike_ratio",
+    "cross_lang_ratio",
+    "wiki_sync",
+    "dow"
+  ],
+  "valid_model": {
+    "wmae_share": 0.0278,
+    "bias_share": 0.0048,
+    "pred_auto_views": 357294.5837,
+    "auto_views": 335228,
+    "page_days": 16061,
+    "auto_views_error_pct": 6.5826
+  },
+  "valid_baseline_wiki_mean": {
+    "wmae_share": 0.0338,
+    "bias_share": -0.0057,
+    "pred_auto_views": 309032.6191,
+    "auto_views": 335228,
+    "page_days": 16061,
+    "auto_views_error_pct": -7.8142
+  },
+  "boundary_check": {
+    "pages": 8891,
+    "corr_predicted_old_vs_actual_new": 0.7031,
+    "corr_actual_old_vs_actual_new": 0.646,
+    "mae_predicted_old_vs_actual_new": 0.0325,
+    "mae_actual_old_vs_actual_new": 0.0365
+  },
+  "old_label_days": {
+    "reported_human_views": 16156998,
+    "ghost_views": 428389.1,
+    "ghost_share_of_reported_human": 0.0265,
+    "ghost_views_net": 287432.1,
+    "ghost_share_net": 0.0178
+  },
+  "top_features": [
+    {
+      "feature": "desktop_share",
+      "importance": 0.1962
+    },
+    {
+      "feature": "log_total",
+      "importance": 0.1439
+    },
+    {
+      "feature": "wiki_idx",
+      "importance": 0.0888
+    },
+    {
+      "feature": "profile_corr",
+      "importance": 0.0845
+    },
+    {
+      "feature": "roughness",
+      "importance": 0.0799
+    }
+  ]
+}

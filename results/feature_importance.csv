@@ -1,0 +1,14 @@
+feature,importance
+desktop_share,0.1962
+log_total,0.1439
+wiki_idx,0.0888
+profile_corr,0.0845
+roughness,0.0799
+wiki_sync,0.0794
+spike_ratio,0.0749
+max_hour_share,0.0715
+dow,0.0543
+hour_entropy,0.0456
+active_hours,0.0338
+app_share,0.0267
+cross_lang_ratio,0.0204

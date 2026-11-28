@@ -48,8 +48,12 @@ CLASS_PATTERNS = {
                     "FILTER(?sitelinks >= {min_sitelinks})",
 }
 
+# One row per item: cities often have many population, coordinate or country
+# statements, and without GROUP BY the rows multiply until the public
+# endpoint times out mid-response (seen for es.wikipedia on Nov 28, 2026).
 QUERY = """
-SELECT ?item ?title ?label_en ?country ?coord ?population ?sitelinks WHERE {{
+SELECT ?item ?title (MAX(?population) AS ?pop) (SAMPLE(?coord) AS ?c)
+       (SAMPLE(?country) AS ?cty) (MAX(?sitelinks) AS ?sl) WHERE {{
   {pattern}
   ?article schema:about ?item ;
            schema:isPartOf <https://{wiki}.wikipedia.org/> ;
@@ -58,8 +62,8 @@ SELECT ?item ?title ?label_en ?country ?coord ?population ?sitelinks WHERE {{
   OPTIONAL {{ ?item wdt:P625 ?coord . }}
   OPTIONAL {{ ?item wdt:P1082 ?population . }}
   OPTIONAL {{ ?item wikibase:sitelinks ?sitelinks . }}
-  OPTIONAL {{ ?item rdfs:label ?label_en . FILTER(LANG(?label_en) = "en") }}
 }}
+GROUP BY ?item ?title
 """
 
 FIELDS = ["qid", "type", "label_en", "wiki", "title", "country_qid",
@@ -82,7 +86,7 @@ def run_query(query, retries=4):
                 return json.load(r)
         except Exception as e:  # noqa: BLE001
             wait = 20 * attempt
-            print(f"  query failed ({e}); retry {attempt}/{retries} in {wait} s", flush=True)
+            print(f"  query failed ({str(e)[:120]}); retry {attempt}/{retries} in {wait} s", flush=True)
             time.sleep(wait)
     raise RuntimeError("Wikidata query kept failing; try a smaller --wikis or higher --min-pop")
 
@@ -100,20 +104,20 @@ def rows_from_sparql_json(data, kind, wiki):
         if not qid or not title:
             continue
         lat = lon = ""
-        coord = _val(b, "coord")  # "Point(lon lat)"
+        coord = _val(b, "c")  # "Point(lon lat)"
         if coord.startswith("Point("):
             lon, lat = coord[6:-1].split(" ")[:2]
-        pop = _val(b, "population")
+        pop = _val(b, "pop")
         prev = rows.get(qid)
         # Items with several population or coordinate statements come back
         # several times; keep the largest population.
         if prev and prev["population"] and pop and float(prev["population"]) >= float(pop):
             continue
-        rows[qid] = {"qid": qid, "type": kind, "label_en": _val(b, "label_en"),
+        rows[qid] = {"qid": qid, "type": kind, "label_en": "",
                      "wiki": f"{wiki}.wikipedia", "title": title,
-                     "country_qid": _val(b, "country").rsplit("/", 1)[-1],
+                     "country_qid": _val(b, "cty").rsplit("/", 1)[-1],
                      "lat": lat, "lon": lon, "population": pop,
-                     "sitelinks": _val(b, "sitelinks")}
+                     "sitelinks": _val(b, "sl")}
     return list(rows.values())
 
 
@@ -128,7 +132,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
-    out_rows = []
+    out_rows, failed = [], []
     for kind in args.types.split(","):
         for wiki in args.wikis.split(","):
             q = build_query(kind, wiki, args.min_pop, args.min_sitelinks)
@@ -136,27 +140,41 @@ def main(argv=None):
                 print(f"# {kind} / {wiki}{q}")
                 continue
             print(f"{kind:12s} {wiki}.wikipedia ...", end=" ", flush=True)
-            rows = rows_from_sparql_json(run_query(q), kind, wiki)
+            try:
+                rows = rows_from_sparql_json(run_query(q), kind, wiki)
+            except RuntimeError as e:
+                print(f"SKIPPED ({e})")
+                failed.append(f"{kind}/{wiki}")
+                continue
             print(f"{len(rows):,} pages")
             out_rows.extend(rows)
+            save(out_rows, args.out)  # keep what we have if a later query fails
             time.sleep(2)  # be polite to the public endpoint
     if args.dry_run:
         return 0
+    n = save(out_rows, args.out)
+    print(f"saved {n:,} pages to {args.out}")
+    if failed:
+        print("FAILED (rerun later with only these): " + ", ".join(failed))
+        return 2
+    return 0
 
-    # A place can be both a city and a landmark; keep the first type listed.
+
+def save(out_rows, path):
+    """Write unique (wiki, title) rows; a place that is both a city and a
+    landmark keeps the first type listed."""
     seen, unique = set(), []
     for r in out_rows:
         key = (r["wiki"], r["title"])
         if key not in seen:
             seen.add(key)
             unique.append(r)
-    os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    with open(args.out, "w", newline="", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
         w.writeheader()
         w.writerows(unique)
-    print(f"saved {len(unique):,} pages to {args.out}")
-    return 0
+    return len(unique)
 
 
 if __name__ == "__main__":

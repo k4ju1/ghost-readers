@@ -37,8 +37,17 @@ Two points from the team chat: (1) the README did not explain the model; Haozhen
 - Redirects: counting by page_id adds views through redirect titles. pt Salvador_(Bahia): 49 by title (= API) vs. 348 as an article.
 - Speed: Spark's Java bzip2 reader needed about 5.5 min per pass over 617 MB on 2 cores, and parser v1 made 4 passes (22 min). Parser v2 reads each file once (format report via Spark Observation), and `pipeline/parse_daywise.sh` decompresses with lbzip2 first (36 s for the same file). Total for that file: about 5.6 min including the one-time page_id lookup.
 
+### Full run on Mar 14-27, 2025 (evening of Nov 28)
+- Download on Kevin's laptop with `run_downloads_windows.bat`: 28 files, 17.25 GB, about 35 minutes; `--check-only` afterwards: all 28 unchanged. `fetch_week1.py` saved `results/raw_week1/`.
+- City list: the first Wikidata run failed on es.wikipedia (rows multiplied by repeated population/coordinate statements until the endpoint timed out mid-response) and lost the en/pt results. Fixed with GROUP BY, saving after each query and skipping failures. Rerun: 18,880 pages (en 3,975, pt 3,368, es 3,723, fr 3,894, de 3,886 cities; 34 landmarks).
+- Transfer: files split into 245 MiB pieces on the laptop, staged to the cloud workspace, reassembled and checked against the manifest's SHA-256: 28 of 28 identical.
+- Parse (lbzip2 + Spark, one day at a time, 2 cores): about 70 minutes for 1,512,767,756 lines. No line failed a format check; 6.9% had page_id "null". For 26 of 28 files, the total of all lines equals the API all-projects total exactly; the two Mar 19 files are 3.5% (user) and 4.1% (automated) above the API (open question).
+- Detector: validation weighted MAE 0.028 vs. 0.034 baseline. Ghost views in Mar 14-20 (net) = 1.8% of reported human views on city pages: pt 3.1%, en 1.9%, es 1.4%, fr 1.0%, de 1.0%. Natural experiment correlation 0.70 (vs. 0.65 for the raw old labels). City rankings barely change (Spearman >= 0.998). Page-level invariance ratio 1.02. Injection: burst 36-61%, flat 12-35%, human-rhythm copy ~0%.
+- Bots both filters miss: `flag_anomalies.py` flags 25 page-days on 15 en pages, 1.8% of city-page user views; top case en Ahuachapán (about 2,000 views/day normally, 36,000-104,000 on 8 of 14 days, >99% mobile web, night-time UTC peak, Spanish page flat).
+- Live relabel: the API's July-October 2026 numbers changed between Nov 17 (and a browser read at 3:30 pm) and the 4:25 pm download; user + automated unchanged. Both monthly versions kept.
+
 ### Not done
-- The full pipeline has not run on the Mar 14-27 dumps yet; waiting for the download. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
+- Manual check of the flagged pages; more training days (April-May 2025) and more old-label days to score; the Mar 19 dump/API gap. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
 
 ---
 

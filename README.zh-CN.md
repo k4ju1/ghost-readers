@@ -6,7 +6,7 @@
 
 NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu、Haoyi Liu。
 
-**进度**（最后更新 2026-11-28）：第一周的数据核查已经完成。完整的数据管道（下载、解析、特征、检测器、检验）已经用 Spark 写好，并在埋了已知机器人的假数据上端到端跑通。它还没有在真实数据上运行过，因为我们的开发环境连不上 Wikimedia；运行步骤见[运行手册](#运行手册在真实数据上跑管道)。第一个真实数据结果（11-28）：在 2025-03-21 这个边界，模型的核心假设在 Wikimedia 每日总量上成立（[详情](#真实数据的第一个结果核心假设在-2025-03-21-成立)）。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。Spark 解析器也已经在一个真实数据文件（2025-05-25）上跑过：10 个测试页面和 API 完全一致（见[数据说明](#数据说明)）。
+**进度**（最后更新 2026-11-28）：完整管道已经在两周的真实数据上跑完（2025-03-14 至 27：28 个数据文件、17.25 GB、15.1 亿行），覆盖 5 种语言维基的 18,880 个城市和地标页面。第一批结果见下面的发现 5–7。下一步：加入更多新标签日做训练（包括巴西机器人潮达到高峰的 2025 年 4–5 月），给更多旧标签日打分（2025-01-01 至 03-13），并人工核对被标出的页面。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
 
 ## 背景
 
@@ -81,6 +81,38 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 - 英文 Tokyo 反而下降：15.6% → 9.8%
 
 这 10 个页面是手挑的，只能看出方向。Salvador 每天不到 100 次浏览，占比波动很大。
+
+### 5. 2025 年的新过滤器在城市页面上多抓出约 2% 的"真人"浏览
+
+检测器用 2025-03-21 至 27（新标签）训练，再用到 03-14 至 20（旧标签）上，覆盖清单中有浏览量的 15,926 个页面（[`results/detector_metrics.json`](results/detector_metrics.json)、[`results/ghost_by_wiki.csv`](results/ghost_by_wiki.csv)）：
+
+| 维基 | 03-14 至 20 报告的真人浏览量 | 幽灵浏览量（净值） | 占报告真人浏览量的比例 |
+|---|---:|---:|---:|
+| 葡文 | 740,657 | 23,051 | 3.1% |
+| 英文 | 11,277,742 | 218,067 | 1.9% |
+| 西文 | 1,415,947 | 19,484 | 1.4% |
+| 法文 | 1,056,505 | 10,855 | 1.0% |
+| 德文 | 1,666,147 | 15,976 | 1.0% |
+| 五种合计 | 16,156,998 | 287,432 | 1.8% |
+
+- 留出日（03-26 至 27）：预测占比的加权误差 0.028，按语言取平均的基线是 0.034。
+- 自然实验：在 8,891 个页面上，模型对旧标签那周预测的占比，和第一周新标签实际占比的相关系数是 0.70；原始旧标签占比是 0.65。
+- 在每种语言内部，城市排名几乎不变（Spearman 系数 0.998 以上），但个别页面会移动：英文维基里移动最大的一个页面挪了 266 位。
+- 葡文页面最高，和巴西机器人潮一致；但 2025 年 3 月中旬还在这波的早期，automated 占比到 5 月才达到高峰。把 4–5 月也加进训练，检测器就能学到高峰期的机器人；能打分的只有 2025-03-20 及以前的日子，因为之后的日子已经是新标签。
+- 在真实页面上的注入测试：爆发型假流量能认出 36–61%，平铺型 12–35%，模仿真人作息的一点也认不出（[`results/injection_test.csv`](results/injection_test.csv)）。
+- 最重要的特征是桌面端占比、页面体量、维基语言，以及和当天维基作息曲线的相关性（[`results/feature_importance.csv`](results/feature_importance.csv)）。
+
+这些都是下限：只统计 2025 年新过滤器能抓到的部分。
+
+### 6. 有些机器人两个过滤器都没抓到
+
+检测器从新过滤器的标签里学习，所以找不到新过滤器同样漏掉的机器人。为此 `pipeline/flag_anomalies.py` 加了一条不依赖 Wikimedia 标签的规则：user 浏览量至少 1,000；至少是该页面平时总量的 5 倍；至少是同一地点其他语言版本暴涨倍数的 5 倍；逐小时曲线和该维基的作息相反。它标出了 15 个页面上的 25 个页面日，全部在英文维基，占两周内城市页面全部 user 浏览量的 1.8%；其中 14 个在新标签那周（[`results/anomaly_flags.csv`](results/anomaly_flags.csv)）。
+
+最明显的是**英文维基的 Ahuachapán**，萨尔瓦多一个约 12.7 万人的小城。平时每天约 2,000 次浏览；14 天里有 8 天暴涨到 3.6 万到 10.4 万次，两个过滤器都把它算成真人；这些浏览 99% 以上来自手机网页端，高峰在 UTC 夜间。当地语言西班牙文的同一页面，每天一直是 50 次左右。被标出的只是待人工核对的候选，不是定论。
+
+### 7. 我们做项目时，Wikimedia 又重新标注了一次
+
+2026-11-17 到 11-28 之间，API 里 2026 年 7–10 月的数字变了：全部项目 7 月的日均 user 浏览量从 4.236 亿降到 3.950 亿，automated 占比从 33.6% 升到 38.1%。user 与 automated 之和前后一致，差别在每天 0.1 百万以内。其余 90 个月度数字（包括 2024、2025 全年）都没变。两个版本都保留了：[`results/monthly_agent_share.csv`](results/monthly_agent_share.csv)（11-17）和 [`results/monthly_agent_share_2026-11-28.csv`](results/monthly_agent_share_2026-11-28.csv)。
 
 ## 模型
 
@@ -162,10 +194,10 @@ Wikimedia 重新标注时，是把浏览量从 `user` 文件挪到 `automated` �
 
 - 在模型依赖的这个边界，automated 浏览量跳了将近一半，而 user 与 automated 之和没动。也就是说，重新标注确实只是在两个文件之间挪数字，和模型的假设一致。葡文维基每天的波动更大，那里的跳变和噪声分不开。
 - 在 2025 年重写的结束边界（08-29），全部项目的总和下降 6.6%（z −1.8），英文维基下降 7.9%（z −2.6），主要是 automated 变少了。这不是干净的"标签挪动"。模型不用这个边界，但我们如实报告。
-- 在 2026-06-20，也就是 2026 年那批重写的起点，全部项目的 `user` 下降 6.7%（z −1.8），`automated` 上升 9.9%（z 1.2）。方向和重新标注一致，但都没有明显超出平时的日常波动。
-- `results/monthly_agent_share.csv` 的 102 个月度数字和 11-17 取的完全一样，说明这期间 API 总量没有再被改写。
+- 在 2026-06-20，也就是 2026 年那批重写的起点，全部项目的 `user` 下降 6.7%（z −1.8），`automated` 上升 9.9%（z 1.3）。方向和重新标注一致，但都没有明显超出平时的日常波动。
+- 下午 3:30 在浏览器里读到的数字，102 个月度值和 11-17 那次完全一样；一小时后 `fetch_week1.py` 下载的数据显示 2026 年 7–10 月被重新标注了（发现 7）。上面这些边界的结果在两个版本里一样，只有 2026-09-08 那个边界的 user 和 automated 分配变了。
 
-这次是在浏览器里用 `pipeline.validate invariance-api` 的 JavaScript 版本算的，因为我们的开发环境连不上 API。定义完全一样，但原始每日数据没有保存。在能访问的机器上运行 `python fetch_week1.py` 和 `python -m pipeline.validate invariance-api`，就能复现并保存原始数据。
+第一次是在浏览器里用 `pipeline.validate invariance-api` 的 JavaScript 版本算的。仓库里提交的是 Python 版本的结果，用的是 `fetch_week1.py` 在 11-28 保存的原始每日数据（[`results/raw_week1/`](results/raw_week1/)）；2025-03-21 这个边界，两个版本的结果只差四舍五入。
 
 ### 局限
 
@@ -210,6 +242,8 @@ Wikimedia 自己的说法：
 英文版见 [英文 README](README.md#our-answer)。
 
 **展示时可以这样说（约 30 秒，英文）**："Wikimedia changed its bot labels three times, and in both recent cases the files changed before the announcement. So we don't wait for announcements. Our pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and translates old labels into new ones with a model built on total traffic, which both label versions agree on."
+
+11-28 管道运行期间，API 里 2026 年 7–10 月的数字又变了一次（发现 7）。当天相隔一小时的两次取数结果不一致；每日数据都和下载日期一起保存，而 user 与 automated 之和没变，和模型的假设一致。
 
 ### 管道针对每类变化怎么处理
 
@@ -272,10 +306,13 @@ Wikimedia 自己的说法：
 │   ├── parse_daywise.sh          lbzip2 + Spark，逐日处理，适合核数少的机器
 │   ├── build_features.py         Spark：每个页面每天一行，12 个特征
 │   ├── train_detector.py         Spark MLlib：用新标签训练，给旧标签日打分
-│   └── validate.py               不变性检验和注入测试
+│   ├── validate.py               不变性检验和注入测试
+│   └── flag_anomalies.py         两个过滤器都漏掉的机器人：基于规则的候选
 ├── run_downloads_windows.bat     Windows：双击完成第 2–4 步的下载
+├── run_city_pages_windows.bat    Windows：双击重新生成 data/city_pages.csv
 ├── tests/                        埋了已知机器人的假数据；端到端冒烟测试
 ├── notebooks/run_on_colab.ipynb  运行手册的 Colab 笔记本版
+├── data/city_pages.csv           18,880 个城市和地标页面（Wikidata，11-28）
 ├── data/city_pages_seed.csv      第一周的 10 个页面，用于快速试跑
 ├── raw/                          数据文件（不进 git）和 manifest.csv（进 git）
 └── results/                      结果表和图
@@ -293,7 +330,13 @@ Wikimedia 自己的说法：
 | `rewrite_boundary_test.csv` | 2025-03-21 和 08-28 前后各 14 天的 automated 占比 | 11-17 计算，聚合代码不在仓库里 |
 | `dump_regeneration_windows.csv` | 哪些连续日期的文件后来被重写过、何时重写 | 11-17 根据数据文件目录列表计算，代码不在仓库里 |
 | `fig_automated_share_monthly.png` | `monthly_agent_share.csv` 的折线图，重写时段用色块标出 | 11-17 绘制，代码不在仓库里 |
-| `invariance_check_api.csv` | 4 个重写边界上 user、automated、两者之和、全部 agent 的跳变；全部项目、英文、葡文 | 11-28 在浏览器里从 API 算出（`pipeline.validate invariance-api` 的 JavaScript 版本） |
+| `invariance_check_api.csv` | 4 个重写边界上 user、automated、两者之和、全部 agent 的跳变；全部项目、英文、葡文 | `pipeline.validate invariance-api`，基于 `raw_week1/`（11-28） |
+| `raw_week1/*.csv` | 2024 年 1 月至 2026 年 10 月按 agent 的每日 API 数据（全部项目、英文、葡文、10 个城市页面）和数据文件生成时间 | `fetch_week1.py`，11-28 在 Kevin 的笔记本上运行 |
+| `monthly_agent_share_2026-11-28.csv` | 和 `monthly_agent_share.csv` 相同，基于 11-28 下载的数据 | 由 `raw_week1/` 计算（11-28） |
+| `format_report.csv` | 每个数据文件：行数、null page ID、`-` 标题、访问方式、检查不通过的行、总浏览量 | `parse_dumps.py`，2025-03-14 至 27（11-28） |
+| `detector_metrics.json`、`feature_importance.csv`、`ghost_by_page.csv`、`ghost_by_wiki.csv`、`ranking_change.csv`、`boundary_consistency.csv` | 检测器评分和幽灵浏览量估计 | `train_detector.py`（11-28） |
+| `invariance_check_pages.csv`、`injection_test.csv` | 逐页面不变性检验；注入测试 | `validate.py`（11-28） |
+| `anomaly_flags.csv` | 看起来两个过滤器都漏掉的机器人页面日 | `flag_anomalies.py`（11-28） |
 
 11-17 的这几张表，用的是和 `fetch_week1.py` 相同的 API 接口和目录列表，但当时做聚合的代码没有保存下来。能从文件本身确认的：
 
@@ -303,13 +346,15 @@ Wikimedia 自己的说法：
 
 待办清单里有一项就是写脚本把这些表重新算出来。
 
-管道在真实数据上运行后，会往 `results/` 里加这些文件（目前还没有）：`format_report.csv`、`detector_metrics.json`、`feature_importance.csv`、`ghost_by_page.csv`、`ghost_by_wiki.csv`、`ranking_change.csv`、`boundary_consistency.csv`、`invariance_check_api.csv`、`invariance_check_pages.csv`、`injection_test.csv`。每个脚本开头的说明里写了它的输出。
+
 
 ## 数据说明
 
 - **数据文件格式**：每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
 - **真实文件长什么样（2025-05-25 user 文件，11-28 解析）**：共 54,008,184 行，全部是 6 个字段，没有一行没通过格式检查。5,611,822 行（10.4%）的 page ID 是字符串 `null`；在我们的 10 个测试页面里，这些都是手机 App 的浏览。477,025 行的标题是 `-`。解析器 v1 把 `null` 行隔离了，英文页面因此最多少算了 155 次浏览；v2 改为按标题匹配这些行。现在 10 个页面里"标题完全相同的行"的浏览量和 API 全部相等。
 - **重定向很重要**：按 page ID 汇总会把经由重定向标题来的浏览算进来，API 按文章给的数字不含这部分。2025-05-25，葡文 Salvador_(Bahia) 按标题是 49 次（和 API 一样），按文章是 348 次，大部分来自重定向 "Salvador"；英文 New York City 是 13,038 对 13,377。直接用 API 按文章数字的研究会漏掉这些浏览。
+- **我们处理的两周（2025-03-14 至 27）**：28 个文件，压缩后 17.25 GB，共 1,512,767,756 行；没有一行没通过格式检查；6.9% 的行 page ID 是 `null`。28 个文件里有 26 个，所有行加起来的总浏览量和 API 当天该类别的全站总量完全相等。2025-03-19 的两个文件比 API 高 3.5%（user）和 4.1%（automated），都是 2025-03-21 生成的，原因还没查明。
+- **城市清单（11-28）**：从 Wikidata 取了 18,880 个页面：每种语言维基（英、葡、西、法、德）3,368–3,975 个人口至少 10 万的城市，外加 34 个地标。清单中有 15,734 个标题在数据文件里找到了。
 - **标题不可靠，page ID 可靠**：很多行的标题是 `-`（Phabricator T365321），重定向也以各自的标题出现。在 Wikimedia 的浏览量数据表里，page ID 指向重定向之后的那篇文章（Johnson，"Analysis gotchas"）。所以管道先查出清单里每个标题对应的 page ID，再保留所有带这个 ID 的行。
 - **命名**：数据文件和 API 里的维基代码都写成 `pt.wikipedia` 这样。页面标题用下划线（`São_Paulo`），传给 API 时要做 URL 编码。
 - **重写**：见发现 2。一个数字只有和对应文件的 `Last-Modified` 一起记下来才能复现。
@@ -325,8 +370,10 @@ Wikimedia 自己的说法：
 - [x] 用每日 API 总量做不变性检验（11-28，在浏览器里跑）：核心假设在 2025-03-21 成立。还要做的是：在能访问的机器上运行 `python fetch_week1.py`，把原始每日数据存进 `results/raw_week1/`。
 - [ ] 从 Wikidata 生成城市页面清单（`pipeline.city_pages`）。查询还没在真实服务上跑过，第一次运行时检查它打印的数量。
 - [x] Spark 解析器在一个真实文件上跑通（2025-05-25，11-28）：修好 `null` page ID 后，10 个测试页面和 API 一致。
-- [ ] 下载 2025-03-14 至 27，跑运行手册第 4–8 步（目标 12-01 至 12-04）。11-28 已在 Kevin 的笔记本上用 `run_downloads_windows.bat` 开始下载；Spark 在云端工作区跑。
-- [ ] 人工核对约 200 个被标记的页面日（目标 12-04 至 12-06）。
+- [x] 2025-03-14 至 27 的数据已在 Kevin 的笔记本上下载（17.25 GB，约 35 分钟），并在云端工作区跑完整个管道（2 核约 70 分钟），11-28。
+- [ ] 加入 2025 年 4–5 月（巴西机器人潮高峰）的训练日，并给更多旧标签日打分（2025-01-01 至 03-13）。
+- [ ] 查明 2025-03-19 的数据文件为什么比 API 高 3.5–4.1%。
+- [ ] 人工核对被标出的页面日（目标 12-04 至 12-06）：先看 `results/anomaly_flags.csv`（从 Ahuachapán 开始），再随机抽查检测器给出的幽灵浏览量最高的页面。
 - [ ] 写 `analyze_week1.py`：从 `results/raw_week1/` 重新算出 `results/` 里 11-17 的每张表和那张图，和现有文件核对数字，并确定上面列出的几个定义。
 - [ ] 图表、slides、期末展示（12-07 至 12-10），把"标签或格式变了怎么办"的回答放进去。
 - [ ] 查一下 Internet Archive 有没有保存 2025 年 3–8 月的原始数据文件。如果有，就能直接对比新旧标签，这也是对模型最好的检验。
