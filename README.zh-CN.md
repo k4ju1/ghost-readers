@@ -6,7 +6,7 @@
 
 NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu、Haoyi Liu。
 
-**进度**（最后更新 2026-11-28）：第一周的数据核查已经完成。完整的数据管道（下载、解析、特征、检测器、检验）已经用 Spark 写好，并在埋了已知机器人的假数据上端到端跑通。它还没有在真实数据上运行过，因为我们的开发环境连不上 Wikimedia；运行步骤见[运行手册](#运行手册在真实数据上跑管道)。第一个真实数据结果（11-28）：在 2025-03-21 这个边界，模型的核心假设在 Wikimedia 每日总量上成立（[详情](#真实数据的第一个结果核心假设在-2025-03-21-成立)）。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。
+**进度**（最后更新 2026-11-28）：第一周的数据核查已经完成。完整的数据管道（下载、解析、特征、检测器、检验）已经用 Spark 写好，并在埋了已知机器人的假数据上端到端跑通。它还没有在真实数据上运行过，因为我们的开发环境连不上 Wikimedia；运行步骤见[运行手册](#运行手册在真实数据上跑管道)。第一个真实数据结果（11-28）：在 2025-03-21 这个边界，模型的核心假设在 Wikimedia 每日总量上成立（[详情](#真实数据的第一个结果核心假设在-2025-03-21-成立)）。期末展示在 2026-12-10。按日期记录的工作日志见 [PROGRESS.md](PROGRESS.md)（英文）。Spark 解析器也已经在一个真实数据文件（2025-05-25）上跑过：10 个测试页面和 API 完全一致（见[数据说明](#数据说明)）。
 
 ## 背景
 
@@ -217,7 +217,7 @@ Wikimedia 自己的说法：
 |---|---|---|
 | 标签定义变了 | 2025-03-21 至 08-28 被新过滤器重新标注；2026 年 6 月下旬起又变了一次 | 每个页面日都带 `regime`（old / new / other）。模型只在同一套标签内训练，从不混用。特征建立在新旧标签都认可的总流量上，所以模型能把旧标签"翻译"成新标签。 |
 | 文件被悄悄重写 | 2024 年以来 5 批重写（发现 2） | `raw/manifest.csv` 记录每个文件的 `Last-Modified`、大小和 SHA-256。`fetch_dumps --check-only` 发现服务器上有文件变了就返回代码 3。变了的文件重新下载，旧版本保留。每行 Parquet 数据都带着来源文件的快照日期。 |
-| 格式异常和新取值 | 没有 `page_id` 的 5 字段行；大量标题为 `-` 的行；重定向标题；`automated` 这个标签本身也是 2020 年才加的 | 每一行都做检查（字段数、访问方式取值、数字、逐小时编码）。不合格的行进隔离表，绝不悄悄丢掉。`results/format_report.csv` 按文件统计每类问题，出现新类型的行会表现为数字突增。页面按 `page_id` 关联，不按标题。每行都记录 `parser_version`。 |
+| 格式异常和新取值 | 在第一个真实文件上，格式报告标出了 560 万行（10.4%）的 `page_id` 是字符串 `null`，旧 readme 里没写过这种情况；大量标题为 `-` 的行；重定向标题；`automated` 这个标签本身也是 2020 年才加的 | 每一行都做检查（字段数、访问方式取值、数字、逐小时编码）。不合格的行进隔离表，绝不悄悄丢掉。`results/format_report.csv` 按文件统计每类行，出现新类型会表现为数字突增；我们就是这样发现 `null` page ID 并修好解析器的（版本 `pvc-v2`）。页面按 `page_id` 关联，不按标题。每行都记录 `parser_version`。 |
 
 ## 运行手册：在真实数据上跑管道
 
@@ -229,7 +229,7 @@ Wikimedia 自己的说法：
 | 2. 第一次在真实数据上检验核心假设（几分钟） | 先 `python fetch_week1.py`，再 `python -m pipeline.validate invariance-api` | `results/invariance_check_api.csv` |
 | 3. 城市页面清单 | `python -m pipeline.city_pages`（或 `cp data/city_pages_seed.csv data/city_pages.csv`，用第一周的 10 个页面） | `data/city_pages.csv` |
 | 4. 下载 2025-03-14 至 27 | `python -m pipeline.fetch_dumps --dates 2025-03-14:2025-03-27` | `raw/*.bz2`、`raw/manifest.csv` |
-| 5. 解析 | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27` | `data/parquet/pageviews`、`results/format_report.csv` |
+| 5. 解析 | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27`；核数少的机器用 `bash pipeline/parse_daywise.sh 2025-03-14:2025-03-27` | `data/parquet/pageviews`、`results/format_report.csv` |
 | 6. 特征 | `python -m pipeline.build_features` | `data/parquet/page_day` |
 | 7. 检测器 | `python -m pipeline.train_detector` | `results/detector_metrics.json`、`results/ghost_by_*.csv`、`results/ranking_change.csv` |
 | 8. 检验 | `python -m pipeline.validate invariance-pages` 和 `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`、`results/injection_test.csv` |
@@ -238,7 +238,8 @@ Wikimedia 自己的说法：
 大小和耗时：
 
 - 2025-03-14 至 27 的 28 个文件大约 13 GB。这是根据 `results/dump_last_modified.csv` 里的文件大小估的。
-- 解析步骤还没在真实文件上计时。它会把每个文件读两遍，一遍做格式报告，一遍做筛选；加 `--skip-report` 可以省掉一遍。
+- 核数少的时候，Spark 自带的 bzip2 读取很慢：2 核上把 2025-05-25 那个 617 MB 的文件完整扫一遍要约 5.5 分钟。用 `lbzip2` 解压同一个文件只要 36 秒，之后 Spark 解析 3.5 GB 文本用了 5 分钟，其中包括只需做一次的 page ID 查找。`pipeline/parse_daywise.sh` 就是这样一天一天处理，处理完删掉文本。解析器对每个文件只读一遍。
+- 在 Windows 上，双击 `run_downloads_windows.bat` 就能完成第 2–4 步（只用标准库）。Spark 在 Linux、WSL 或 Colab 上更好跑。
 - 要扩大规模，可以增加训练用的新标签日（比如 4 到 8 月每隔 7 天取一天），以及要打分的旧标签日（2025-01-01 至 03-13）。在 NYU HPC 上，按节点配置设置 `SPARK_MASTER` 和 `SPARK_DRIVER_MEMORY`。
 
 ## 第一周的脚本
@@ -268,9 +269,11 @@ Wikimedia 自己的说法：
 │   ├── fetch_dumps.py            下载数据文件；文件版本清单；变化检查
 │   ├── city_pages.py             从 Wikidata 取城市和地标页面
 │   ├── parse_dumps.py            Spark：解析、格式检查、隔离、筛出城市页面
+│   ├── parse_daywise.sh          lbzip2 + Spark，逐日处理，适合核数少的机器
 │   ├── build_features.py         Spark：每个页面每天一行，12 个特征
 │   ├── train_detector.py         Spark MLlib：用新标签训练，给旧标签日打分
 │   └── validate.py               不变性检验和注入测试
+├── run_downloads_windows.bat     Windows：双击完成第 2–4 步的下载
 ├── tests/                        埋了已知机器人的假数据；端到端冒烟测试
 ├── notebooks/run_on_colab.ipynb  运行手册的 Colab 笔记本版
 ├── data/city_pages_seed.csv      第一周的 10 个页面，用于快速试跑
@@ -304,7 +307,9 @@ Wikimedia 自己的说法：
 
 ## 数据说明
 
-- **数据文件格式**：每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。有些行没有 `page_id`，只有 5 个字段，所以 `check_relabel.py` 从右往左按位置读数字字段。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
+- **数据文件格式**：每个日文件（`pageviews-YYYYMMDD-user.bz2`、`...-automated.bz2`）是 bzip2 压缩的文本，每行对应一个维基、一个页面、一种访问方式，字段用空格分隔：`wiki title page_id access daily_total hourly_counts`。`hourly_counts` 里小时用字母表示（A = 0 点，X = 23 点）。
+- **真实文件长什么样（2025-05-25 user 文件，11-28 解析）**：共 54,008,184 行，全部是 6 个字段，没有一行没通过格式检查。5,611,822 行（10.4%）的 page ID 是字符串 `null`；在我们的 10 个测试页面里，这些都是手机 App 的浏览。477,025 行的标题是 `-`。解析器 v1 把 `null` 行隔离了，英文页面因此最多少算了 155 次浏览；v2 改为按标题匹配这些行。现在 10 个页面里"标题完全相同的行"的浏览量和 API 全部相等。
+- **重定向很重要**：按 page ID 汇总会把经由重定向标题来的浏览算进来，API 按文章给的数字不含这部分。2025-05-25，葡文 Salvador_(Bahia) 按标题是 49 次（和 API 一样），按文章是 348 次，大部分来自重定向 "Salvador"；英文 New York City 是 13,038 对 13,377。直接用 API 按文章数字的研究会漏掉这些浏览。
 - **标题不可靠，page ID 可靠**：很多行的标题是 `-`（Phabricator T365321），重定向也以各自的标题出现。在 Wikimedia 的浏览量数据表里，page ID 指向重定向之后的那篇文章（Johnson，"Analysis gotchas"）。所以管道先查出清单里每个标题对应的 page ID，再保留所有带这个 ID 的行。
 - **命名**：数据文件和 API 里的维基代码都写成 `pt.wikipedia` 这样。页面标题用下划线（`São_Paulo`），传给 API 时要做 URL 编码。
 - **重写**：见发现 2。一个数字只有和对应文件的 `Last-Modified` 一起记下来才能复现。
@@ -319,7 +324,8 @@ Wikimedia 自己的说法：
 - [x] 检测器和检验：用新标签训练 GBT、幽灵浏览量、排名变化、不变性检验、注入测试（11-28 写完代码；只在假数据上测过）。
 - [x] 用每日 API 总量做不变性检验（11-28，在浏览器里跑）：核心假设在 2025-03-21 成立。还要做的是：在能访问的机器上运行 `python fetch_week1.py`，把原始每日数据存进 `results/raw_week1/`。
 - [ ] 从 Wikidata 生成城市页面清单（`pipeline.city_pages`）。查询还没在真实服务上跑过，第一次运行时检查它打印的数量。
-- [ ] 下载 2025-03-14 至 27，跑运行手册第 4–8 步（目标 12-01 至 12-04）。
+- [x] Spark 解析器在一个真实文件上跑通（2025-05-25，11-28）：修好 `null` page ID 后，10 个测试页面和 API 一致。
+- [ ] 下载 2025-03-14 至 27，跑运行手册第 4–8 步（目标 12-01 至 12-04）。11-28 已在 Kevin 的笔记本上用 `run_downloads_windows.bat` 开始下载；Spark 在云端工作区跑。
 - [ ] 人工核对约 200 个被标记的页面日（目标 12-04 至 12-06）。
 - [ ] 写 `analyze_week1.py`：从 `results/raw_week1/` 重新算出 `results/` 里 11-17 的每张表和那张图，和现有文件核对数字，并确定上面列出的几个定义。
 - [ ] 图表、slides、期末展示（12-07 至 12-10），把"标签或格式变了怎么办"的回答放进去。

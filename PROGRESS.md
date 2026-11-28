@@ -30,8 +30,15 @@ Two points from the team chat: (1) the README did not explain the model; Haozhen
 - All 102 monthly figures matched the Nov 17 table, so the API totals were not rewritten in between.
 - Haoyi compiled a timeline of Wikimedia's label changes (2020, 2025, late June 2026 / KAPOW); checked against the sources and added to the README with our rewritten answer to Danny.
 
+### Running Spark on real data (evening of Nov 28)
+- Neither the cloud workspace nor the sandbox on Kevin's laptop can reach Wikimedia, but Python on Windows can. Plan: download on Windows (`run_downloads_windows.bat`, double-click), move files to the cloud workspace in 300 MB pieces (checked by SHA-256), run Spark there.
+- Tested the route with the 617 MB file for 2025-05-25: two 300 MB pieces, reassembled, checksum identical.
+- First Spark run on a real file: the format report flagged 5,611,822 of 54,008,184 lines (10.4%) with page_id = "null". Parser v1 quarantined them and undercounted English pages by up to 155 views a day. Among our 10 pages these were the mobile-app views. Parser v2 (`pvc-v2`) treats "null" as missing and matches on title; rows with exactly the listed title now equal the API for all 10 pages.
+- Redirects: counting by page_id adds views through redirect titles. pt Salvador_(Bahia): 49 by title (= API) vs. 348 as an article.
+- Speed: Spark's Java bzip2 reader needed about 5.5 min per pass over 617 MB on 2 cores, and parser v1 made 4 passes (22 min). Parser v2 reads each file once (format report via Spark Observation), and `pipeline/parse_daywise.sh` decompresses with lbzip2 first (36 s for the same file). Total for that file: about 5.6 min including the one-time page_id lookup.
+
 ### Not done
-- Nothing has run on real dumps. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
+- The full pipeline has not run on the Mar 14-27 dumps yet; waiting for the download. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
 
 ---
 

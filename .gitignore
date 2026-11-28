@@ -24,3 +24,7 @@ derby.log
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Download logs from run_downloads_windows.bat
+logs/
+_transfer/

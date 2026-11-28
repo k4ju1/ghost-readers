@@ -6,7 +6,7 @@ How much of Wikipedia's "human" traffic to city, neighborhood and landmark pages
 
 Course project for the NYU Big Data class, fall 2026. Team: Kevin Lin, Haozheng Liu, Haoyi Liu.
 
-**Status (last update Nov 28, 2026):** the week-1 data audit is done. The full pipeline (download, parse, features, detector, checks) is written in Spark and passes an end-to-end test on fake data with known hidden bots. It has not been run on real dumps yet, because our build machine cannot reach Wikimedia; the [runbook](#runbook-run-the-pipeline-on-real-data) lists the steps. First real result (Nov 28): the model's key assumption holds at the Mar 21, 2025 boundary in Wikimedia's daily totals ([details](#first-result-on-real-data-the-assumption-holds-at-mar-21-2025)). Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md).
+**Status (last update Nov 28, 2026):** the week-1 data audit is done. The full pipeline (download, parse, features, detector, checks) is written in Spark and passes an end-to-end test on fake data with known hidden bots. It has not been run on real dumps yet, because our build machine cannot reach Wikimedia; the [runbook](#runbook-run-the-pipeline-on-real-data) lists the steps. First real result (Nov 28): the model's key assumption holds at the Mar 21, 2025 boundary in Wikimedia's daily totals ([details](#first-result-on-real-data-the-assumption-holds-at-mar-21-2025)). Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md). The Spark parser has also run on one real dump file (May 25, 2025): it matches the API exactly for all 10 test pages ([data notes](#data-notes)).
 
 ## Background
 
@@ -215,7 +215,7 @@ What Wikimedia itself says:
 |---|---|---|
 | Labels redefined | Mar 21 – Aug 28, 2025 relabeled by a new bot filter; again from late June 2026 | Every page-day carries a `regime` (old / new / other). The model trains within one regime and never mixes them. Features are built on total traffic, which both regimes agree on, so the model can translate old labels into new ones. |
 | Files rewritten without notice | Five rewrite batches since 2024 (finding 2) | `raw/manifest.csv` records each file's `Last-Modified`, size and SHA-256. `fetch_dumps --check-only` exits with code 3 if any file changed on the server. A changed file is downloaded again and the old copy is kept. Every Parquet row carries its file's snapshot date. |
-| Format quirks and new values | Lines without `page_id` (5 fields); many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each problem per file, so a new kind of line shows up as a jump. Pages are joined on `page_id`, not title. Every row records the `parser_version`. |
+| Format quirks and new values | On the first real file, the format report flagged 5.6 million lines (10.4%) whose `page_id` is the string `null`, a case the old readme does not describe; many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each kind of line per file, so a new kind shows up as a jump; that is how we caught the `null` page IDs and fixed the parser (version `pvc-v2`). Pages are joined on `page_id`, not title. Every row records the `parser_version`. |
 
 ## Runbook: run the pipeline on real data
 
@@ -227,7 +227,7 @@ Run on Linux, macOS, WSL or Google Colab ([`notebooks/run_on_colab.ipynb`](noteb
 | 2. First real check of the assumption (minutes) | `python fetch_week1.py` then `python -m pipeline.validate invariance-api` | `results/invariance_check_api.csv` |
 | 3. City page list | `python -m pipeline.city_pages` (or `cp data/city_pages_seed.csv data/city_pages.csv` for the 10 week-1 pages) | `data/city_pages.csv` |
 | 4. Download Mar 14–27, 2025 | `python -m pipeline.fetch_dumps --dates 2025-03-14:2025-03-27` | `raw/*.bz2`, `raw/manifest.csv` |
-| 5. Parse | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27` | `data/parquet/pageviews`, `results/format_report.csv` |
+| 5. Parse | `python -m pipeline.parse_dumps --dates 2025-03-14:2025-03-27`, or on a machine with few cores `bash pipeline/parse_daywise.sh 2025-03-14:2025-03-27` | `data/parquet/pageviews`, `results/format_report.csv` |
 | 6. Features | `python -m pipeline.build_features` | `data/parquet/page_day` |
 | 7. Detector | `python -m pipeline.train_detector` | `results/detector_metrics.json`, `results/ghost_by_*.csv`, `results/ranking_change.csv` |
 | 8. Checks | `python -m pipeline.validate invariance-pages` and `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`, `results/injection_test.csv` |
@@ -236,7 +236,8 @@ Run on Linux, macOS, WSL or Google Colab ([`notebooks/run_on_colab.ipynb`](noteb
 Size and time:
 
 - The 28 files for Mar 14–27, 2025 are roughly 13 GB. This is an estimate from the file sizes in `results/dump_last_modified.csv`.
-- We have not timed the parse on real files. It reads every file twice, once for the format report and once to filter; `--skip-report` saves one pass.
+- Spark's own bzip2 reader is slow on few cores: on 2 cores one pass over the 617 MB file for May 25, 2025 took about 5.5 minutes. `lbzip2` decompressed the same file in 36 seconds, and Spark then parsed the 3.5 GB of text in 5 minutes, including the one-time page ID lookup. `pipeline/parse_daywise.sh` does this one day at a time and deletes the text afterwards. The parser reads each file once.
+- On Windows, `run_downloads_windows.bat` runs steps 2–4 (standard library only): double-click it. Spark is easier to run on Linux, WSL or Colab.
 - To scale up, add more new-label days for training (for example every 7th day from April to August) and more old-label days to score (Jan 1 – Mar 13, 2025). On NYU HPC, set `SPARK_MASTER` and `SPARK_DRIVER_MEMORY` for the node.
 
 ## Week-1 scripts
@@ -266,9 +267,11 @@ The two scripts from week 1 use only the Python standard library. Before running
 │   ├── fetch_dumps.py            download dumps; manifest of file versions; change check
 │   ├── city_pages.py             city and landmark pages from Wikidata
 │   ├── parse_dumps.py            Spark: parse, check format, quarantine, keep city pages
+│   ├── parse_daywise.sh          lbzip2 + Spark, one day at a time, for few-core machines
 │   ├── build_features.py         Spark: one row per page and day, 12 features
 │   ├── train_detector.py         Spark MLlib: train on new labels, score old-label days
 │   └── validate.py               invariance checks and bot injection test
+├── run_downloads_windows.bat     Windows: double-click to download steps 2-4
 ├── tests/                        fake dumps with known bots; end-to-end smoke test
 ├── notebooks/run_on_colab.ipynb  the runbook as a Colab notebook
 ├── data/city_pages_seed.csv      the 10 week-1 pages, for a quick first run
@@ -302,7 +305,9 @@ The pipeline adds these files to `results/` when it runs on real data (none yet)
 
 ## Data notes
 
-- **Dump format.** Each daily file (`pageviews-YYYYMMDD-user.bz2`, `...-automated.bz2`) is bzip2 text, one row per wiki, page and access method. A row is `wiki title page_id access daily_total hourly_counts`, separated by spaces. Some rows have no `page_id` and only 5 fields, so `check_relabel.py` reads the numeric fields by position from the right. In `hourly_counts`, hours are encoded as letters (A = 0 through X = 23).
+- **Dump format.** Each daily file (`pageviews-YYYYMMDD-user.bz2`, `...-automated.bz2`) is bzip2 text, one row per wiki, page and access method: `wiki title page_id access daily_total hourly_counts`, separated by spaces. In `hourly_counts`, hours are encoded as letters (A = 0 through X = 23).
+- **What a real file looks like (May 25, 2025, user, parsed Nov 28).** 54,008,184 lines, all with 6 fields; no line failed a format check. 5,611,822 lines (10.4%) have the string `null` as page ID; among our 10 test pages these were the mobile-app views. 477,025 lines have `-` as title. Parser v1 quarantined the `null` lines and undercounted English pages by up to 155 views; parser v2 matches them on title. The views of rows with exactly the listed title now equal the API for all 10 pages.
+- **Redirects matter.** Counting by page ID adds views that arrive through redirect titles, which the API's per-article numbers leave out. On May 25, 2025, pt Salvador_(Bahia) had 49 views by title (the API's number) but 348 as an article, mostly through the redirect "Salvador"; en New York City had 13,038 vs. 13,377. Studies that take per-article API numbers miss these views.
 - **Titles are unreliable; page IDs are not.** Many dump lines have `-` as the title (Phabricator T365321), and redirects appear under their own titles. In Wikimedia's pageview tables the page ID is the article after redirects (Johnson, "Analysis gotchas"). So the pipeline looks up each listed title's page ID once and then keeps every line with that ID.
 - **Names.** Wiki codes look like `pt.wikipedia` in both the dump and the API. Titles use underscores (`São_Paulo`), and the API needs them URL-encoded.
 - **Rewrites.** See finding 2. A number is only reproducible together with the file's `Last-Modified` date.
@@ -317,7 +322,8 @@ Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this ou
 - [x] Detector and checks: GBT on new labels, ghost views, ranking change, invariance checks, injection test (code done Nov 28; tested on fake data only).
 - [x] Invariance check on daily API totals (Nov 28, in a browser): the assumption holds at Mar 21, 2025. Still to do: run `python fetch_week1.py` on a machine with access to save the raw daily data in `results/raw_week1/`.
 - [ ] Build the city page list from Wikidata (`pipeline.city_pages`). The query has not been run against the live service yet; check the counts it prints.
-- [ ] Download Mar 14–27, 2025 and run steps 4–8 of the runbook (target Dec 1–4).
+- [x] Spark parser run on one real file (May 25, 2025, Nov 28): matches the API for all 10 test pages after fixing the `null` page IDs.
+- [ ] Download Mar 14–27, 2025 and run steps 4–8 of the runbook (target Dec 1–4). Started Nov 28 with `run_downloads_windows.bat` on Kevin's laptop; Spark runs in the cloud workspace.
 - [ ] Manual check of about 200 flagged page-days (target Dec 4–6).
 - [ ] Write `analyze_week1.py`: rebuild every Nov 17 table and the chart in `results/` from `results/raw_week1/`, check the numbers against the current files, and settle the definitions listed above.
 - [ ] Figures, slides, final presentation (Dec 7–10). Include the "When labels or formats change" answer.
