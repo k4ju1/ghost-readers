@@ -23,6 +23,13 @@ Two points from the team chat: (1) the README did not explain the model; Haozhen
 - Held-out weighted MAE of the share: 0.018 vs. 0.086 for the per-wiki baseline.
 - Injection test: the detector finds bot shapes it saw in training (bursts) but not flat bots far outside the training range, and not bots that copy the human daily rhythm. This is a real limit: the detector only knows what the 2025 filter knew.
 
+### First real result (later on Nov 28)
+- Ran the invariance check (runbook step 2) on Wikimedia's daily API totals, Jan 2024 - Oct 2026, through the built-in browser on Kevin's laptop (JavaScript port of `pipeline.validate invariance-api`; the raw daily data was not saved). Output: `results/invariance_check_api.csv`.
+- At Mar 21, 2025: automated +48.7% (z 3.4) on all projects and +46.8% (z 4.5) on en, while user + automated moved -0.3% and +0.1% (z near 0). The relabel moved views between files, as the model assumes. pt is too noisy to tell (automated +15.6%, z 0.9).
+- At Aug 29, 2025 the sum fell 6.6-7.9% (z -1.8 to -2.6), driven by automated. At Jun 20, 2026 (start of the 2026 rewrite, possibly KAPOW): user -6.7% (z -1.8), automated +9.9% (z 1.2), not clearly significant.
+- All 102 monthly figures matched the Nov 17 table, so the API totals were not rewritten in between.
+- Haoyi compiled a timeline of Wikimedia's label changes (2020, 2025, late June 2026 / KAPOW); checked against the sources and added to the README with our rewritten answer to Danny.
+
 ### Not done
 - Nothing has run on real dumps. Our build machine cannot reach Wikimedia or Wikidata. Next: runbook step 2 (invariance check on API totals, minutes), then steps 3-8 on Mar 14-27, 2025.
 

@@ -1,0 +1,49 @@
+scope,boundary,what,series,jump_pct_at_boundary,robust_z_vs_other_days,mean_14d_before,mean_14d_after,change_14d_pct
+all-projects,2025-03-21,start of 2025 rewrite,user,-6.63,-1.7,537331505,493710735,-8.12
+all-projects,2025-03-21,start of 2025 rewrite,automated,48.74,3.43,71563642,101174523,41.38
+all-projects,2025-03-21,start of 2025 rewrite,user_plus_automated,-0.3,0.03,608895146,594885258,-2.3
+all-projects,2025-03-21,start of 2025 rewrite,all_agents,-0.41,-0.04,813142320,800147776,-1.6
+all-projects,2025-08-29,end of 2025 rewrite,user,-1.83,-0.41,469109448,476629049,1.6
+all-projects,2025-08-29,end of 2025 rewrite,automated,-18.85,-2.36,154687200,197986360,27.99
+all-projects,2025-08-29,end of 2025 rewrite,user_plus_automated,-6.58,-1.83,623796648,674615409,8.15
+all-projects,2025-08-29,end of 2025 rewrite,all_agents,-4.75,-1.5,846708280,898856615,6.16
+all-projects,2026-06-20,start of 2026 rewrite (KAPOW?),user,-6.67,-1.84,446001900,391796231,-12.15
+all-projects,2026-06-20,start of 2026 rewrite (KAPOW?),automated,9.85,1.22,237004991,231802373,-2.2
+all-projects,2026-06-20,start of 2026 rewrite (KAPOW?),user_plus_automated,-1.02,-0.17,683006892,623598605,-8.7
+all-projects,2026-06-20,start of 2026 rewrite (KAPOW?),all_agents,-2.0,-0.5,871163274,820620163,-5.8
+all-projects,2026-09-08,end of 2026 rewrite,user,-2.37,-0.76,433236423,433007632,-0.05
+all-projects,2026-09-08,end of 2026 rewrite,automated,-12.16,-1.39,216423760,248928251,15.02
+all-projects,2026-09-08,end of 2026 rewrite,user_plus_automated,-5.62,-1.63,649660183,681935883,4.97
+all-projects,2026-09-08,end of 2026 rewrite,all_agents,-2.9,-0.92,843985168,885972094,4.97
+en.wikipedia,2025-03-21,start of 2025 rewrite,user,-4.89,-1.08,252476324,239603767,-5.1
+en.wikipedia,2025-03-21,start of 2025 rewrite,automated,46.84,4.47,27367302,34567484,26.31
+en.wikipedia,2025-03-21,start of 2025 rewrite,user_plus_automated,0.05,0.13,279843626,274171250,-2.03
+en.wikipedia,2025-03-21,start of 2025 rewrite,all_agents,-0.71,-0.12,356826821,351995718,-1.35
+en.wikipedia,2025-08-29,end of 2025 rewrite,user,-3.16,-0.92,229101434,236928651,3.42
+en.wikipedia,2025-08-29,end of 2025 rewrite,automated,-17.78,-2.59,84644973,111338065,31.54
+en.wikipedia,2025-08-29,end of 2025 rewrite,user_plus_automated,-7.85,-2.57,313746407,348266716,11.0
+en.wikipedia,2025-08-29,end of 2025 rewrite,all_agents,-7.73,-3.08,396412586,432891706,9.2
+en.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),user,-3.08,-0.81,217096487,205906089,-5.15
+en.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),automated,6.48,0.95,67305529,66271786,-1.54
+en.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),user_plus_automated,-0.83,-0.19,284402016,272177874,-4.3
+en.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),all_agents,-1.19,-0.33,326755551,318086138,-2.65
+en.wikipedia,2026-09-08,end of 2026 rewrite,user,-4.71,-1.24,209581393,210072902,0.23
+en.wikipedia,2026-09-08,end of 2026 rewrite,automated,-1.09,-0.15,49681556,56822879,14.37
+en.wikipedia,2026-09-08,end of 2026 rewrite,user_plus_automated,-4.0,-1.37,259262949,266895781,2.94
+en.wikipedia,2026-09-08,end of 2026 rewrite,all_agents,-3.76,-1.43,309482124,318486366,2.91
+pt.wikipedia,2025-03-21,start of 2025 rewrite,user,-6.76,-0.96,7625600,7215518,-5.38
+pt.wikipedia,2025-03-21,start of 2025 rewrite,automated,15.58,0.87,650231,786376,20.94
+pt.wikipedia,2025-03-21,start of 2025 rewrite,user_plus_automated,-4.99,-0.68,8275831,8001893,-3.31
+pt.wikipedia,2025-03-21,start of 2025 rewrite,all_agents,-1.39,-0.13,10211580,10156516,-0.54
+pt.wikipedia,2025-08-29,end of 2025 rewrite,user,-7.84,-1.47,5976872,6019856,0.72
+pt.wikipedia,2025-08-29,end of 2025 rewrite,automated,-11.1,-0.12,5844828,2031017,-65.25
+pt.wikipedia,2025-08-29,end of 2025 rewrite,user_plus_automated,-8.85,-0.57,11821700,8050873,-31.9
+pt.wikipedia,2025-08-29,end of 2025 rewrite,all_agents,-7.71,-0.58,14554652,10891267,-25.17
+pt.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),user,6.13,1.37,5751909,5466466,-4.96
+pt.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),automated,18.45,0.71,2088234,2697674,29.18
+pt.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),user_plus_automated,9.97,1.47,7840143,8164140,4.13
+pt.wikipedia,2026-06-20,start of 2026 rewrite (KAPOW?),all_agents,4.39,0.69,10461961,10806499,3.29
+pt.wikipedia,2026-09-08,end of 2026 rewrite,user,-5.09,-0.86,5502610,5545676,0.78
+pt.wikipedia,2026-09-08,end of 2026 rewrite,automated,10.45,0.39,2122354,2414499,13.77
+pt.wikipedia,2026-09-08,end of 2026 rewrite,user_plus_automated,-1.83,-0.27,7624964,7960175,4.4
+pt.wikipedia,2026-09-08,end of 2026 rewrite,all_agents,-0.25,-0.15,10172866,10814300,6.31

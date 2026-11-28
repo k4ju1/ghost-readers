@@ -6,8 +6,9 @@ Three subcommands (run from the repository root):
       Uses results/raw_week1/api_aggregate_daily.csv (python fetch_week1.py).
       The model assumes the 2025 relabel moved views between `user` and
       `automated` without changing their sum. If that holds, at the rewrite
-      edges (Mar 21 and Aug 29, 2025) the user and automated series jump
-      but user + automated does not. Writes results/invariance_check_api.csv.
+      edges the user and automated series jump but user + automated does
+      not. Edges: Mar 21 and Aug 29, 2025, and Jun 20 and Sep 8, 2026 (the
+      2026 rewrite batch). Writes results/invariance_check_api.csv.
 
   python -m pipeline.validate invariance-pages
       Same test per city page, from data/parquet/page_day, at Mar 20 -> 21.
@@ -29,8 +30,10 @@ import sys
 import numpy as np
 import pandas as pd
 
-BOUNDARIES = {"2025-03-21": "start of rewrite (old -> new labels)",
-              "2025-08-29": "end of rewrite (new labels -> files written normally)"}
+BOUNDARIES = {"2025-03-21": "start of 2025 rewrite",
+              "2025-08-29": "end of 2025 rewrite",
+              "2026-06-20": "start of 2026 rewrite (KAPOW?)",
+              "2026-09-08": "end of 2026 rewrite"}
 
 
 def robust_z(x, ref):
@@ -47,10 +50,14 @@ def invariance_api(args):
     df["date"] = pd.to_datetime(df["date"], format="%Y%m%d")
     wide = df.pivot_table(index=["scope", "date"], columns="agent", values="views").reset_index()
     wide["user_plus_automated"] = wide["user"] + wide["automated"]
+    series_list = ["user", "automated", "user_plus_automated"]
+    if "spider" in wide:
+        wide["all_agents"] = wide["user_plus_automated"] + wide["spider"]
+        series_list.append("all_agents")
     rows = []
     for scope, g in wide.groupby("scope"):
         g = g.set_index("date").sort_index()
-        dlog = np.log(g[["user", "automated", "user_plus_automated"]]).diff()
+        dlog = np.log(g[series_list]).diff()
         for b, label in BOUNDARIES.items():
             b = pd.Timestamp(b)
             if b not in dlog.index:
@@ -59,7 +66,7 @@ def invariance_api(args):
                            (dlog.index <= b + pd.Timedelta(days=60)) & (dlog.index != b)]
             before = g.loc[(g.index >= b - pd.Timedelta(days=14)) & (g.index < b)]
             after = g.loc[(g.index >= b) & (g.index < b + pd.Timedelta(days=14))]
-            for series in ["user", "automated", "user_plus_automated"]:
+            for series in series_list:
                 rows.append({
                     "scope": scope, "boundary": b.date(), "what": label, "series": series,
                     "jump_pct_at_boundary": round(100 * (np.exp(dlog.loc[b, series]) - 1), 2),

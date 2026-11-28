@@ -6,7 +6,7 @@ How much of Wikipedia's "human" traffic to city, neighborhood and landmark pages
 
 Course project for the NYU Big Data class, fall 2026. Team: Kevin Lin, Haozheng Liu, Haoyi Liu.
 
-**Status (last update Nov 28, 2026):** the week-1 data audit is done. The full pipeline (download, parse, features, detector, checks) is written in Spark and passes an end-to-end test on fake data with known hidden bots. It has not been run on real dumps yet, because our build machine cannot reach Wikimedia; the [runbook](#runbook-run-the-pipeline-on-real-data) lists the steps. Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md).
+**Status (last update Nov 28, 2026):** the week-1 data audit is done. The full pipeline (download, parse, features, detector, checks) is written in Spark and passes an end-to-end test on fake data with known hidden bots. It has not been run on real dumps yet, because our build machine cannot reach Wikimedia; the [runbook](#runbook-run-the-pipeline-on-real-data) lists the steps. First real result (Nov 28): the model's key assumption holds at the Mar 21, 2025 boundary in Wikimedia's daily totals ([details](#first-result-on-real-data-the-assumption-holds-at-mar-21-2025)). Final presentation: Dec 10, 2026. The dated work log is in [PROGRESS.md](PROGRESS.md).
 
 ## Background
 
@@ -150,6 +150,23 @@ These cover the signals in our proposal: daily rhythm, desktop vs. mobile, singl
 
 This shows the code computes what it should when the assumption holds. It does not show how well it works on real traffic. The fake bots are simpler than real ones, so real numbers will differ.
 
+### First result on real data: the assumption holds at Mar 21, 2025
+
+On Nov 28 we ran check 2 on Wikimedia's daily API totals for Jan 2024 – Oct 2026 ([`results/invariance_check_api.csv`](results/invariance_check_api.csv)). Jump from Mar 20 to Mar 21, 2025, and its robust z-score against the other days within 60 days (|z| above about 3 is unusual):
+
+| Scope | `user` | `automated` | `user + automated` |
+|---|---|---|---|
+| All Wikipedia projects | −6.6% (z −1.7) | **+48.7% (z 3.4)** | −0.3% (z 0.0) |
+| English Wikipedia | −4.9% (z −1.1) | **+46.8% (z 4.5)** | +0.1% (z 0.1) |
+| Portuguese Wikipedia | −6.8% (z −1.0) | +15.6% (z 0.9) | −5.0% (z −0.7) |
+
+- At the boundary the model relies on, automated views jumped by almost half while the sum of user and automated did not move. So the relabel moved views between the two files, as the model assumes. Portuguese Wikipedia is noisier day to day, so there the jump is not distinguishable from noise.
+- At the end of the 2025 rewrite (Aug 29), the sum fell 6.6% across all projects (z −1.8) and 7.9% on English Wikipedia (z −2.6), driven by fewer automated views. That is not a clean relabel signature. The model does not use this boundary, but we report it.
+- At Jun 20, 2026, where the 2026 rewrite batch starts, `user` dipped 6.7% (z −1.8) and `automated` rose 9.9% (z 1.2) across all projects. That is in the direction of a relabel, but neither is clearly outside normal day-to-day noise.
+- All 102 monthly figures in `results/monthly_agent_share.csv` came out identical to the Nov 17 pull, so the API totals have not been rewritten since then.
+
+This run used a JavaScript port of `pipeline.validate invariance-api` inside a browser, because our build machine cannot reach the API. Same definitions; the raw daily data was not saved. Running `python fetch_week1.py` and `python -m pipeline.validate invariance-api` on a machine with access reproduces it and saves the raw data.
+
 ### Limits
 
 - **Lower bound.** Ghost views only count bots the 2025 filter would catch.
@@ -168,7 +185,7 @@ Danny asked what we do if new labels, or changes in format, make new data look d
 |---|---|---|---|
 | Apr 29, 2020 | `automated` label added to the Pageviews API, for automated traffic that does not declare itself | Analytics API changelog | Before our study period |
 | 2025 (unusual "human" traffic noticed around May) | Bot detection updated; March–August 2025 traffic reclassified | Diff, Oct 17, 2025 | Files for Mar 21 – Aug 28, 2025 rewritten Sep 26 – Oct 7, 2025, **before** the post |
-| Late June 2026 | Detection improved again; new system called KAPOW (the post does not say which of its updates introduced KAPOW) | Diff, Nov 19, 2026 | Files for Jun 20 – Sep 7, 2026 rewritten in Nov 2026. We saw this on Nov 17, **two days before** the post. That these are the same change is our inference from the timing. |
+| Late June 2026 | Detection improved again; new system called KAPOW (the post does not say which of its updates introduced KAPOW) | Diff, Nov 19, 2026 | Files for Jun 20 – Sep 7, 2026 rewritten in Nov 2026. We saw this on Nov 17, **two days before** the post. That these are the same change is our inference from the timing; the daily totals show only a small, not clearly significant shift from `user` to `automated` at Jun 20. |
 
 The other three rewrite batches we found (data for Jul 5 – Dec 4, 2024; Dec 2025; Jan 1 – Apr 6, 2026; see finding 2) match none of these announcements.
 
@@ -271,10 +288,12 @@ The two scripts from week 1 use only the Python standard library. Before running
 | `rewrite_boundary_test.csv` | Automated share 14 days before vs. after Mar 21 and Aug 28, 2025 | Computed Nov 17; aggregation code not in the repo |
 | `dump_regeneration_windows.csv` | Runs of data dates whose files were rewritten later, and when | Computed Nov 17 from the dump directory listings; code not in the repo |
 | `fig_automated_share_monthly.png` | Chart of `monthly_agent_share.csv` with the rewrite windows shaded | Made Nov 17; code not in the repo |
+| `invariance_check_api.csv` | Jump in user, automated, their sum, and all agents at 4 rewrite edges; all projects, en, pt | Nov 28, from the API in a browser (JavaScript port of `pipeline.validate invariance-api`) |
 
 The Nov 17 tables came from the same API endpoints and directory listings that `fetch_week1.py` downloads, but the code that aggregated them was not saved. What the files themselves confirm:
 
 - Automated share = automated / (user + automated), spider excluded. This matches every row of `api_city_pages_2025-05-25.csv` exactly and every row of `monthly_agent_share.csv` within rounding. The Portuguese rows differ by up to 0.6 points because their view columns are rounded to 0.1 million.
+- On Nov 28 we recomputed all 102 rows of `monthly_agent_share.csv` from the API: mean daily views per month, share = summed automated / summed (user + automated). Every row matched.
 - Still unknown: whether the period shares in `city_pages_by_period.csv` are ratios of summed views or averages of daily shares, and how many days between data date and `Last-Modified` counted as "rewritten" in `dump_regeneration_windows.csv`.
 
 The first item in Next steps is to rebuild these tables with a script.
@@ -296,7 +315,7 @@ Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this ou
 
 - [x] Spark pipeline: download with version manifest, parse with format checks, join on `page_id`, page-day features (code done Nov 28; tested on fake data only).
 - [x] Detector and checks: GBT on new labels, ghost views, ranking change, invariance checks, injection test (code done Nov 28; tested on fake data only).
-- [ ] **Run step 2 of the runbook first**: the invariance check on daily API totals. It takes minutes and tells us whether the model's assumption holds.
+- [x] Invariance check on daily API totals (Nov 28, in a browser): the assumption holds at Mar 21, 2025. Still to do: run `python fetch_week1.py` on a machine with access to save the raw daily data in `results/raw_week1/`.
 - [ ] Build the city page list from Wikidata (`pipeline.city_pages`). The query has not been run against the live service yet; check the counts it prints.
 - [ ] Download Mar 14–27, 2025 and run steps 4–8 of the runbook (target Dec 1–4).
 - [ ] Manual check of about 200 flagged page-days (target Dec 4–6).
