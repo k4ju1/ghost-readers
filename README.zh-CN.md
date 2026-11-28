@@ -17,6 +17,7 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 - Wikimedia 工程师在 Phabricator 任务 T238357 里写道：当时测得的机器人流量约占 20%，实际总体可能还要再高 5–8 个百分点。
 - 2020-04-29，Wikimedia 在 Pageviews API 里加了第二种机器人标签 `automated`。自报身份的爬虫标为 `spider`。
 - 2025 年 5 月前后，Wikimedia 发现"真人"流量异常偏高，主要来自巴西。它更新了机器人检测规则，重新分类了 2025 年 3–8 月的流量，并报告修正后真人浏览量比 2024 年同期低约 8%（Diff 博客，2025-10-17）。
+- 2026 年 6 月下旬，它再次改进机器人检测，引入新系统 KAPOW，并表示这些改进降低了报告的真人浏览量（Diff 博客，2026-11-19）。
 
 我们没有找到专门测量城市页面受机器人污染程度的已有研究。
 
@@ -159,22 +160,47 @@ Wikimedia 重新标注时，是把浏览量从 `user` 文件挪到 `automated` �
 
 ## 标签或格式变了怎么办
 
-Danny 问：如果数据出现新的标签，或者格式变了，导致新数据和过去的不一样，我们怎么办？这件事已经在我们的数据上发生过三次：
+Danny 问：如果数据出现新的标签，或者格式变了，导致新数据和过去的不一样，我们怎么办？这一节是我们的回答。时间线由 Haoyi 整理，2026-11-28 对照原始来源核对过。
+
+### 时间线：Wikimedia 的机器人标签变更
+
+| 时间 | 变更 | 公告 | 我们在数据文件里看到的 |
+|---|---|---|---|
+| 2020-04-29 | Pageviews API 新增 `automated` 标签，用来标记没有自报身份的自动化流量 | Analytics API 更新日志 | 早于我们的研究时段 |
+| 2025 年（5 月前后发现"真人"流量异常） | 更新机器人检测，重新分类 2025 年 3–8 月的流量 | Diff 博客，2025-10-17 | 2025-03-21 至 08-28 的文件在 2025-09-26 至 10-07 被重写，**早于**公告 |
+| 2026 年 6 月下旬 | 再次改进检测，引入新系统 KAPOW（文章没有明说 KAPOW 是哪一次改进引入的） | Diff 博客，2026-11-19 | 2026-06-20 至 09-07 的文件在 2026 年 11 月被重写。我们 11-17 就看到了，**比公告早两天**。两者是同一次变更，是我们根据时间做的推断。 |
+
+我们找到的另外三批重写（2024-07-05 至 12-04、2025 年 12 月、2026-01-01 至 04-06 的数据；见发现 2）都对不上这几次公告。
+
+Wikimedia 自己的说法：
+
+- 机器人检测在不同时期用不同的规则，所以解读数据时要谨慎（Diff，2025 年 10 月）。
+- 详细日志会被定期删除，所以 KAPOW 用不到 90 天以前的数据，更早的时期没法统一重新分类。官方建议不要直接做同比，并且要把"测量方法变了"和"读者行为变了"分开看（Diff，2026 年 11 月）。
+
+### 我们的回答
+
+> Wikipedia 的标签已经在我们的数据上变过了。Wikimedia 在 2020 年 4 月加了 `automated` 标签；2025 年更新了机器人检测，重新分类了 2025 年 3–8 月的流量（2025-10-17 公告）；2026 年 6 月下旬再次改进检测，引入了新系统 KAPOW（2026-11-19 公告）。Wikimedia 自己也说，不同时期的检测规则不同，不建议直接做同比。
+>
+> 只靠公告不够。我们查文件时间，发现 2024 年以来有 5 批文件被重写，只有 2 批对得上公告。2025 年和 2026 年两次都是文件先变、公告后发：2026-06-20 至 09-07 的数据被重写，我们 11 月 17 日就看到了，比 Wikimedia 的公告早两天。所以我们从数据本身发现变化：
+>
+> 1. **发现变化**：清单记录每个文件的 Last-Modified、大小和校验和，每次运行前检查服务器上有没有文件变了。每一行都做格式检查，不合格的行单独隔离，并按文件计数，新格式会表现为数字突增。
+> 2. **保留每个版本**：文件从不覆盖。每行数据都记录来源文件的快照日期和解析器版本。
+> 3. **不混用标签体系**：每一天都标明是哪一套检测规则打的标签。模型只在同一套体系内训练，不同体系之间只通过模型比较。
+> 4. **换算，而不是假设不变**：重新标注只是把浏览量在 user 和 automated 之间挪动，两者之和不应改变。模型的特征都建立在这个总和上，所以模型能学会新标签，再用到旧标签的日子上。每个边界我们都检验这个假设，并报告结果。
+>
+> 发现变化后，我们下载新版本，重跑格式检查和不变性检验，用最新的标签体系重新训练，并按体系分别报告结果。我们的结论不假设数据不变：每个数字都能追溯到它来自哪个文件版本、哪套标签体系。
+
+英文版见 [英文 README](README.md#our-answer)。
+
+**展示时可以这样说（约 30 秒，英文）**："Wikimedia changed its bot labels three times, and in both recent cases the files changed before the announcement. So we don't wait for announcements. Our pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and translates old labels into new ones with a model built on total traffic, which both label versions agree on."
+
+### 管道针对每类变化怎么处理
 
 | 变化 | 我们在哪看到的 | 管道怎么处理 |
 |---|---|---|
-| 标签定义变了 | 2025-03-21 至 08-28 被新过滤器重新标注 | 每个页面日都带 `regime`（old / new / other）。模型只在同一套标签内训练，从不混用。特征建立在新旧标签都认可的总流量上，所以模型能把旧标签"翻译"成新标签。 |
+| 标签定义变了 | 2025-03-21 至 08-28 被新过滤器重新标注；2026 年 6 月下旬起又变了一次 | 每个页面日都带 `regime`（old / new / other）。模型只在同一套标签内训练，从不混用。特征建立在新旧标签都认可的总流量上，所以模型能把旧标签"翻译"成新标签。 |
 | 文件被悄悄重写 | 2024 年以来 5 批重写（发现 2） | `raw/manifest.csv` 记录每个文件的 `Last-Modified`、大小和 SHA-256。`fetch_dumps --check-only` 发现服务器上有文件变了就返回代码 3。变了的文件重新下载，旧版本保留。每行 Parquet 数据都带着来源文件的快照日期。 |
 | 格式异常和新取值 | 没有 `page_id` 的 5 字段行；大量标题为 `-` 的行；重定向标题；`automated` 这个标签本身也是 2020 年才加的 | 每一行都做检查（字段数、访问方式取值、数字、逐小时编码）。不合格的行进隔离表，绝不悄悄丢掉。`results/format_report.csv` 按文件统计每类问题，出现新类型的行会表现为数字突增。页面按 `page_id` 关联，不按标题。每行都记录 `parser_version`。 |
-
-总的做法分四步：
-
-1. **自动发现变化**：文件版本（manifest）、行格式（格式报告）、数字本身（数据文件 vs. API，以及不变性检验）。
-2. **保留每个版本**：文件和表都不覆盖。`results/` 里的每个数字都能追溯到快照日期和解析器版本。
-3. **不混用标签体系**：新旧标签含义不同，只通过在单一体系内训练、用双方共有特征的模型来比较。
-4. **随时适应**：发现重写后，下载新版本，重跑格式报告和不变性检验，用最新的标签体系重新训练，并按体系分别报告结果。
-
-**展示时可以这样说（英文）**："Labels and formats changed under us. That is exactly what happened to our data in 2025. So the pipeline detects changes automatically, never overwrites old versions, and never mixes label regimes. The model is built on total traffic, which both label versions agree on, so it can translate old labels into new ones."
 
 ## 运行手册：在真实数据上跑管道
 
@@ -286,6 +312,7 @@ Danny 问：如果数据出现新的标签，或者格式变了，导致新数�
 访问日期：2026-11-27 至 28。完整引用格式见 [英文 README](README.md#sources)。
 
 - Wikimedia Foundation，"New user trends on Wikipedia"，*Diff*，2025-10-17：<https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/>
+- Wikimedia Foundation，"The new era of Wikimedia traffic: thinking beyond pageviews"，*Diff*，2026-11-19：<https://diff.wikimedia.org/2026/11/19/the-new-era-of-wikimedia-traffic-thinking-beyond-pageviews/>
 - Phabricator T238357（大流量机器人尖峰检测）：<https://phabricator.wikimedia.org/T238357>
 - Phabricator T413027（2025 年 11 月起 user 流量虚高）：<https://phabricator.wikimedia.org/T413027>
 - Phabricator T365321（数据文件里大量行的标题是 '-'）：<https://phabricator.wikimedia.org/T365321>

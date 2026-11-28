@@ -17,6 +17,7 @@ Wikimedia's bot filter decides that label, and it misses some bots:
 - In Phabricator task T238357, Wikimedia engineers wrote that bot traffic, then measured at about 20%, was probably 5–8% higher overall.
 - Wikimedia added a second bot label, `automated`, to the Pageviews API on 2020-04-29. Self-declared crawlers are labeled `spider`.
 - Around May 2025, Wikimedia saw unusually high "human" traffic, mostly from Brazil. It updated its bot detection, reclassified March–August 2025, and reported human pageviews about 8% lower than in the same months of 2024 (Diff, Oct 17, 2025).
+- In late June 2026 it improved bot detection again, with a new system called KAPOW, and reported that the changes lowered reported human pageviews (Diff, Nov 19, 2026).
 
 We found no prior work that measures bot contamination on city pages specifically.
 
@@ -159,22 +160,45 @@ This shows the code computes what it should when the assumption holds. It does n
 
 ## When labels or formats change
 
-Danny asked what we do if new labels, or changes in format, make new data look different from old data. It has already happened to our data in three ways:
+Danny asked what we do if new labels, or changes in format, make new data look different from old data. This section is our answer. Timeline compiled by Haoyi, checked against the sources on Nov 28, 2026.
+
+### Timeline: Wikimedia's bot-label changes
+
+| When | Change | Announced | What we see in the dump files |
+|---|---|---|---|
+| Apr 29, 2020 | `automated` label added to the Pageviews API, for automated traffic that does not declare itself | Analytics API changelog | Before our study period |
+| 2025 (unusual "human" traffic noticed around May) | Bot detection updated; March–August 2025 traffic reclassified | Diff, Oct 17, 2025 | Files for Mar 21 – Aug 28, 2025 rewritten Sep 26 – Oct 7, 2025, **before** the post |
+| Late June 2026 | Detection improved again; new system called KAPOW (the post does not say which of its updates introduced KAPOW) | Diff, Nov 19, 2026 | Files for Jun 20 – Sep 7, 2026 rewritten in Nov 2026. We saw this on Nov 17, **two days before** the post. That these are the same change is our inference from the timing. |
+
+The other three rewrite batches we found (data for Jul 5 – Dec 4, 2024; Dec 2025; Jan 1 – Apr 6, 2026; see finding 2) match none of these announcements.
+
+What Wikimedia itself says:
+
+- Its bot detection applies different rules at different points in time, so the data must be interpreted with care (Diff, Oct 2025).
+- KAPOW cannot be applied to data more than 90 days old, because detailed logs are discarded, so earlier periods cannot be consistently reclassified. It advises against direct year-over-year comparisons and asks readers to separate changes in measurement from changes in reader behavior (Diff, Nov 2026).
+
+### Our answer
+
+> Wikipedia's labels have already changed under our data. Wikimedia added the `automated` label in April 2020. In 2025 it updated its bot detection and reclassified March–August 2025 traffic (announced October 17, 2025). It improved detection again in late June 2026, introducing a new system called KAPOW (announced November 19, 2026). Wikimedia itself says its bot rules differ across periods and advises against direct year-over-year comparisons.
+>
+> Announcements alone are not enough. Our file-date audit found five batches of rewritten files since 2024, and only two match these announcements. In both 2025 and 2026 the files changed before the announcement; we saw the rewrite of June 20 – September 7, 2026 data on November 17, two days before Wikimedia's post. So we detect changes from the data itself:
+>
+> 1. **Detect.** A manifest records each file's Last-Modified date, size and checksum, and a check before every run flags any file that changed on the server. Every line is checked for format; lines that fail are quarantined and counted per file, so a new format shows up as a jump.
+> 2. **Keep every version.** We never overwrite a file. Every row records its file's snapshot date and parser version.
+> 3. **Never mix label regimes.** Each day is tagged with the detector that labeled it. We train within one regime and compare regimes only through our model.
+> 4. **Translate instead of assuming.** Relabeling moves views between "user" and "automated" but should not change their sum. Our model's features use that sum, so the model learns the new labels and applies them to old-label days. We test this assumption at every boundary and report the result.
+>
+> When a change is detected, we download the new version, rerun the format and invariance checks, retrain on the newest regime, and report results per regime. Our results do not assume the data stays the same: every number can be traced to the file version and label regime it came from.
+
+**For the presentation (about 30 seconds):** "Wikimedia changed its bot labels three times, and in both recent cases the files changed before the announcement. So we don't wait for announcements. Our pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and translates old labels into new ones with a model built on total traffic, which both label versions agree on."
+
+### What the pipeline does, by type of change
 
 | Change | Where we saw it | What the pipeline does |
 |---|---|---|
-| Labels redefined | Mar 21 – Aug 28, 2025 relabeled by a new bot filter | Every page-day carries a `regime` (old / new / other). The model trains within one regime and never mixes them. Features are built on total traffic, which both regimes agree on, so the model can translate old labels into new ones. |
+| Labels redefined | Mar 21 – Aug 28, 2025 relabeled by a new bot filter; again from late June 2026 | Every page-day carries a `regime` (old / new / other). The model trains within one regime and never mixes them. Features are built on total traffic, which both regimes agree on, so the model can translate old labels into new ones. |
 | Files rewritten without notice | Five rewrite batches since 2024 (finding 2) | `raw/manifest.csv` records each file's `Last-Modified`, size and SHA-256. `fetch_dumps --check-only` exits with code 3 if any file changed on the server. A changed file is downloaded again and the old copy is kept. Every Parquet row carries its file's snapshot date. |
 | Format quirks and new values | Lines without `page_id` (5 fields); many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each problem per file, so a new kind of line shows up as a jump. Pages are joined on `page_id`, not title. Every row records the `parser_version`. |
-
-The general approach, in four steps:
-
-1. **Detect** changes automatically: file versions (manifest), line format (format report), and the numbers themselves (dump vs. API, and the invariance check).
-2. **Keep every version.** Never overwrite a file or a table. Every number in `results/` can be traced to a snapshot date and a parser version.
-3. **Never mix regimes.** Old and new labels mean different things, so they are compared only through a model trained within one regime, on features both regimes share.
-4. **Adapt.** When a rewrite is detected: download it, rerun the format report and the invariance check, retrain on the newest regime, and report results per regime.
-
-**For the presentation:** "Labels and formats changed under us. That is exactly what happened to our data in 2025. So the pipeline detects changes automatically, never overwrites old versions, and never mixes label regimes. The model is built on total traffic, which both label versions agree on, so it can translate old labels into new ones."
 
 ## Runbook: run the pipeline on real data
 
@@ -286,6 +310,7 @@ Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this ou
 Accessed Nov 27–28, 2026.
 
 - Wikimedia Foundation. "New user trends on Wikipedia." *Diff*, Oct 17, 2025. <https://diff.wikimedia.org/2025/10/17/new-user-trends-on-wikipedia/>
+- Wikimedia Foundation. "The new era of Wikimedia traffic: thinking beyond pageviews." *Diff*, Nov 19, 2026. <https://diff.wikimedia.org/2026/11/19/the-new-era-of-wikimedia-traffic-thinking-beyond-pageviews/>
 - Wikimedia Phabricator. T238357 (high-volume bot spike detection). <https://phabricator.wikimedia.org/T238357>
 - Wikimedia Phabricator. T413027, "Inflated user traffic since November 2025." <https://phabricator.wikimedia.org/T413027>
 - Wikimedia Phabricator. T365321, "Pageviews complete dumps have lots of rows with article name = '-'." <https://phabricator.wikimedia.org/T365321>
