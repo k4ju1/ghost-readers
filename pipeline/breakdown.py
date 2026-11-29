@@ -46,7 +46,9 @@ def summarize(df, keys):
         rows.append(dict(zip(keys, k), pages=len(g), reported_human=int(g.reported_human.sum()),
                          ghost_views_net=round(g.ghost_views_net.sum()),
                          ghost_share_net=round(s, 4), ci95_low=round(lo, 4), ci95_high=round(hi, 4)))
-    return pd.DataFrame(rows)
+    cols = list(keys) + ["pages", "reported_human", "ghost_views_net", "ghost_share_net",
+                         "ci95_low", "ci95_high"]
+    return pd.DataFrame(rows, columns=cols)
 
 
 def main(argv=None):
