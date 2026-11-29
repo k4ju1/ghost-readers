@@ -82,33 +82,45 @@ From Jan 1 to Mar 20, 2025 (old labels), four of the five Portuguese pages had a
 
 We picked these 10 pages by hand, so they show direction only. Salvador gets under 100 views a day, so its shares are noisy.
 
-### 5. The 2025 filter catches about 2% more of city-page "human" views
+### 5. The 2025 filter catches about 1.6% more of city-page "human" views
 
 The detector was trained on Mar 21–27, 2025 (new labels) and applied to Mar 14–20 (old labels), for the 15,926 listed pages that had views ([`results/detector_metrics.json`](results/detector_metrics.json), [`results/ghost_by_wiki.csv`](results/ghost_by_wiki.csv)):
 
 | Wikipedia | Reported human views, Mar 14–20 | Ghost views (net) | Share of reported human views |
 |---|---:|---:|---:|
-| Portuguese | 740,657 | 23,051 | 3.1% |
-| English | 11,277,742 | 218,067 | 1.9% |
-| Spanish | 1,415,947 | 19,484 | 1.4% |
-| French | 1,056,505 | 10,855 | 1.0% |
-| German | 1,666,147 | 15,976 | 1.0% |
-| All five | 16,156,998 | 287,432 | 1.8% |
+| Portuguese | 740,657 | 17,096 | 2.3% |
+| English | 10,823,298 | 200,149 | 1.8% |
+| Spanish | 1,415,943 | 12,597 | 0.9% |
+| French | 1,056,504 | 7,145 | 0.7% |
+| German | 1,666,147 | 10,009 | 0.6% |
+| All five | 15,702,549 | 246,997 | 1.6% |
+
+These numbers replace a first version (1.8% overall) that included views of 36 unrelated articles; see "Some titles carry another page's ID" under Data notes.
 
 - Held-out days (Mar 26–27): weighted error of the predicted share 0.028, against 0.034 for the per-wiki baseline.
 - Natural experiment: for 8,891 pages, the predicted share in the old-label week correlates 0.70 with the actual share in the first new-label week; the raw old-label share correlates 0.65.
-- Within each wiki, city rankings barely change (Spearman 0.998 or higher), but individual pages move: on English Wikipedia the largest move is 266 places.
+- Within each wiki, city rankings barely change (Spearman 0.9995 or higher), but individual pages move: on English Wikipedia the largest move is 341 places.
 - Portuguese pages come out highest, as expected from the Brazil wave, but mid-March 2025 is early in that wave; the automated share peaked in May. Training on April–May 2025 as well would teach the detector the bots of the peak; only days up to Mar 20, 2025 can be scored, because later days already carry the new labels.
-- Injection test on real pages: the detector picks up 36–61% of injected burst traffic and 12–35% of flat traffic, and none of the traffic that copies the human daily rhythm ([`results/injection_test.csv`](results/injection_test.csv)).
-- The most important features are desktop share, page size, the wiki, and correlation with the wiki's daily rhythm ([`results/feature_importance.csv`](results/feature_importance.csv)).
+- Injection test on real pages: the detector picks up 35–65% of injected burst traffic and 12–33% of flat traffic, and none of the traffic that copies the human daily rhythm ([`results/injection_test.csv`](results/injection_test.csv)).
+- The most important features are desktop share, page size, correlation with the wiki's daily rhythm, and the wiki ([`results/feature_importance.csv`](results/feature_importance.csv)).
 
 These are lower bounds: they count only what the 2025 filter would catch.
 
 ### 6. Some bots get past both filters
 
-The detector cannot find bots the new filter also misses, so `pipeline/flag_anomalies.py` adds a rule that does not use Wikimedia's labels: at least 1,000 user views, at least 5 times the page's usual total, at least 5 times the same place's spike in other languages, and an hourly curve that runs against the wiki's rhythm. It flags 25 page-days on 15 pages, all on English Wikipedia, holding 1.8% of all city-page user views in the two weeks; 14 of the 25 are in the new-label week ([`results/anomaly_flags.csv`](results/anomaly_flags.csv)).
+The detector cannot find bots the new filter also misses, so `pipeline/flag_anomalies.py` lists candidates with a rule that does not use Wikimedia's labels: at least 1,000 user views, at least 5 times the page's usual total, at least 5 times the same place's spike in other languages, and either an hourly curve that runs against the wiki's rhythm or a desktop share under half or over twice the page's usual share.
 
-The clearest case is **en: Ahuachapán**, a town of about 127,000 in El Salvador. It normally gets about 2,000 views a day. On 8 of the 14 days it got 36,000–104,000 views, labeled human under both filters, over 99% from the mobile web, peaking at night UTC. The Spanish article, in the town's own language, stayed at about 50 views a day. The flags are candidates for the manual check, not verdicts.
+On Nov 28 we checked by hand the 15 pages flagged by the first version of the rule, which had only the hourly signal ([`results/manual_check.csv`](results/manual_check.csv)). For each page we looked at the API's daily user and automated views for Jan 2024 – Oct 2026, the edits on the spike day, the desktop share, and which title carried the views.
+
+- **One flag was our own error.** en Ahuachapán, the clearest case in the first version of this README, was carrying the views of the article Mukbang. Our page-ID lookup had picked up Mukbang's ID from lines with the town's title. It is fixed (Data notes), and the town is no longer flagged.
+- **5 pages: automated traffic labeled human, high confidence.** In 3 of them the spike went to an obscure redirect, not the article. "Education in Dublin" (a redirect to Dublin), "Cali, Diocese of" (to Cali) and "Waterford Parks" (to Allen, Texas) got 51,046, 35,029 and 19,957 user views in March 2025, and no more than 300 in any other month from Jan 2024 to Oct 2026. The other 2, en Preston and en Chandler, Arizona, had two-day bursts every 5 days through March 2025 that stopped in April.
+- **8 pages: likely automated.** On English Wikipedia, Townsville, Lagos, Cartagena, Matsuyama, Naypyidaw, Odesa and Matamoros had spikes at 1–10% desktop share with 0 or 1 edits that day. On German Wikipedia, Dohuk got 1,065 views on Mar 18, 2025, 99% from desktop, against a median of 28 a day.
+- **1 page unclear** (en Hassan): it had similar spikes in April–May 2024, and its desktop share is always low.
+- **Real events look different.** Both of these pages usually get about 45% of their views from desktop. On Feb 2, 2025, the day Townsville ordered evacuations during the North Queensland floods, en Townsville had 34%. On Mar 28, 2025, the day of the Myanmar earthquake, en Naypyidaw had 40%. Their suspect spikes fell to 1% and 10%. We have not searched the news for every suspect spike; the patterns above do not fit news, but a mobile-only referral source cannot be ruled out for the 8 "likely" pages.
+
+For 9 of the 14 pages, the unusual traffic appears only in March 2025 in the 34 months of API data. The API still labels it human.
+
+The check also showed that the hourly signal missed the biggest suspect spikes. en Lagos on Mar 22, 2025 had 111,594 user views at 1% desktop, and its hourly curve followed the wiki's rhythm. So we added the desktop-share signal. With both signals the rule flags 57 page-days on 39 pages, holding 1.56% of all city-page user views in the two weeks: 42 page-days on English Wikipedia, 7 German, 4 Spanish, 2 French, 2 Portuguese. We chose the desktop signal by looking at the checked cases, so the 57 are candidates; only the 15 pages above have been checked.
 
 ### 7. Wikimedia relabeled again while we worked
 
@@ -166,7 +178,7 @@ These cover the signals in our proposal: daily rhythm, desktop vs. mobile, singl
 2. **The assumption.** If the relabel only moved views between files, `user` and `automated` jump at Mar 21 and Aug 29, 2025, but `user + automated` does not. `pipeline.validate invariance-api` tests this on daily API totals in minutes; `invariance-pages` tests it per city page. If the total does jump, the ghost estimate has to be corrected by that jump, and we report it.
 3. **Natural experiment.** Mar 20 and 21, 2025 are adjacent days with different filters. For each page, the predicted new-filter share in the last old-label week should be close to the actual share in the first new-label week. The raw old-label share should not be.
 4. **Injected bots.** We add fake bot traffic of known size to real new-label days in three shapes: flat over 24 hours, a burst in the quietest hour, and a copy of the human daily rhythm. We then measure how much of it the detector counts.
-5. **Manual check (planned).** About 200 randomly chosen flagged page-days, spread across languages and city sizes, checked by hand for edits or news that would explain a spike.
+5. **Manual check (started Nov 28).** Flagged pages are checked by hand: the page's API history over several years, edits on the spike day, desktop share, and which title carried the views (finding 6). News searches so far cover only the two comparison events. The first 15 pages are done. Still to do: the new candidates from the desktop signal, and a random sample of the detector's top ghost pages, spread across languages and city sizes.
 
 ### Result on synthetic data
 
@@ -249,7 +261,7 @@ On Nov 28, while the pipeline was running, the API's numbers for July–October 
 |---|---|---|
 | Labels redefined | Mar 21 – Aug 28, 2025 relabeled by a new bot filter; again from late June 2026 | Every page-day carries a `regime` (old / new / other). The model trains within one regime and never mixes them. Features are built on total traffic, which both regimes agree on, so the model can translate old labels into new ones. |
 | Files rewritten without notice | Five rewrite batches since 2024 (finding 2) | `raw/manifest.csv` records each file's `Last-Modified`, size and SHA-256. `fetch_dumps --check-only` exits with code 3 if any file changed on the server. A changed file is downloaded again and the old copy is kept. Every Parquet row carries its file's snapshot date. |
-| Format quirks and new values | On the first real file, the format report flagged 5.6 million lines (10.4%) whose `page_id` is the string `null`, a case the old readme does not describe; many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each kind of line per file, so a new kind shows up as a jump; that is how we caught the `null` page IDs and fixed the parser (version `pvc-v2`). Pages are joined on `page_id`, not title. Every row records the `parser_version`. |
+| Format quirks and new values | On the first real file, the format report flagged 5.6 million lines (10.4%) whose `page_id` is the string `null`, a case the old readme does not describe; many lines titled `-`; redirect titles; the `automated` label itself was added in 2020 | Every line is checked (field count, access value, numbers, hourly code). Failing lines go to a quarantine table, never silently dropped. `results/format_report.csv` counts each kind of line per file, so a new kind shows up as a jump; that is how we caught the `null` page IDs and fixed the parser (version `pvc-v2`). Pages are joined on `page_id`, not title. Every row records the `parser_version`. The manual check caught a quirk that passes every format check: lines whose title is one article and whose page ID is another. Parser `pvc-v3` handles it, and `fix_id_map.py` repairs older output. |
 
 ## Runbook: run the pipeline on real data
 
@@ -302,6 +314,7 @@ The two scripts from week 1 use only the Python standard library. Before running
 │   ├── city_pages.py             city and landmark pages from Wikidata
 │   ├── parse_dumps.py            Spark: parse, check format, quarantine, keep city pages
 │   ├── parse_daywise.sh          lbzip2 + Spark, one day at a time, for few-core machines
+│   ├── fix_id_map.py             repair Parquet from parser v1/v2 (one page ID per title)
 │   ├── build_features.py         Spark: one row per page and day, 12 features
 │   ├── train_detector.py         Spark MLlib: train on new labels, score old-label days
 │   ├── validate.py               invariance checks and bot injection test
@@ -332,9 +345,10 @@ The two scripts from week 1 use only the Python standard library. Before running
 | `raw_week1/*.csv` | Daily API counts by agent (all projects, en, pt, 10 city pages) and dump file dates, Jan 2024 – Oct 2026 | `fetch_week1.py`, run Nov 28 on Kevin's laptop |
 | `monthly_agent_share_2026-11-28.csv` | Same as `monthly_agent_share.csv`, from the Nov 28 download | Computed from `raw_week1/` (Nov 28) |
 | `format_report.csv` | Per dump file: lines, null page IDs, `-` titles, access values, failed checks, total views | `parse_dumps.py` on Mar 14–27, 2025 (Nov 28) |
-| `detector_metrics.json`, `feature_importance.csv`, `ghost_by_page.csv`, `ghost_by_wiki.csv`, `ranking_change.csv`, `boundary_consistency.csv` | Detector scores and ghost-view estimates | `train_detector.py` (Nov 28) |
+| `detector_metrics.json`, `feature_importance.csv`, `ghost_by_page.csv`, `ghost_by_wiki.csv`, `ranking_change.csv`, `boundary_consistency.csv` | Detector scores and ghost-view estimates | `train_detector.py` (Nov 28, rerun after the page-ID fix) |
 | `invariance_check_pages.csv`, `injection_test.csv` | Page-level invariance check; injection test | `validate.py` (Nov 28) |
-| `anomaly_flags.csv` | Page-days that look like bots both filters missed | `flag_anomalies.py` (Nov 28) |
+| `anomaly_flags.csv` | Page-days that look like bots both filters missed, with the signal that fired | `flag_anomalies.py` (Nov 28, after the manual check) |
+| `manual_check.csv` | Verdict and evidence for the 15 pages flagged by the first rule, plus 2 real news spikes for comparison | Checked by hand in the API and edit histories (Nov 28) |
 
 The Nov 17 tables came from the same API endpoints and directory listings that `fetch_week1.py` downloads, but the code that aggregated them was not saved. What the files themselves confirm:
 
@@ -352,7 +366,8 @@ The first item in Next steps is to rebuild these tables with a script.
 - **Redirects matter.** Counting by page ID adds views that arrive through redirect titles, which the API's per-article numbers leave out. On May 25, 2025, pt Salvador_(Bahia) had 49 views by title (the API's number) but 348 as an article, mostly through the redirect "Salvador"; en New York City had 13,038 vs. 13,377. Studies that take per-article API numbers miss these views.
 - **The two weeks we processed (Mar 14–27, 2025).** 28 files, 17.25 GB compressed, 1,512,767,756 lines; no line failed a format check; 6.9% had a `null` page ID. For 26 of the 28 files, the total of all lines equals the API's all-projects total for that day and agent exactly. The two files for Mar 19, 2025 are 3.5% (user) and 4.1% (automated) above the API; both were written on Mar 21, 2025. We have not found out why.
 - **The city list (Nov 28).** 18,880 pages from Wikidata: 3,368–3,975 cities with at least 100,000 people per Wikipedia (en, pt, es, fr, de), plus 34 landmarks. 15,734 of the listed titles were found in the dumps.
-- **Titles are unreliable; page IDs are not.** Many dump lines have `-` as the title (Phabricator T365321), and redirects appear under their own titles. In Wikimedia's pageview tables the page ID is the article after redirects (Johnson, "Analysis gotchas"). So the pipeline looks up each listed title's page ID once and then keeps every line with that ID.
+- **Titles are unreliable; page IDs mostly are not.** Many dump lines have `-` as the title (Phabricator T365321), and redirects appear under their own titles. In Wikimedia's pageview tables the page ID is the article after redirects (Johnson, "Analysis gotchas"). So the pipeline looks up each listed title's page ID once and then keeps every line with that ID.
+- **Some titles carry another page's ID.** In the March 2025 files, some lines with a city's title had the page ID of an unrelated article: en Ahuachapán lines carried the ID of Mukbang (46215453). Parser v2 kept every page ID seen under a listed title, which pulled 36 unrelated articles into the city set: 794,511 views, 2.3% of the views we kept. Parser `pvc-v3` keeps, for each listed title, only the page ID with the most views under that title. `pipeline/fix_id_map.py` repairs Parquet written by v1 or v2. All numbers in this README are after the fix.
 - **Names.** Wiki codes look like `pt.wikipedia` in both the dump and the API. Titles use underscores (`São_Paulo`), and the API needs them URL-encoded.
 - **Rewrites.** See finding 2. A number is only reproducible together with the file's `Last-Modified` date.
 - **Small pages.** Pages with under about 100 views a day, such as pt Salvador, give noisy shares.
@@ -370,7 +385,8 @@ Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this ou
 - [x] Mar 14–27, 2025 downloaded on Kevin's laptop (17.25 GB, about 35 minutes) and run through the whole pipeline in the cloud workspace (about 70 minutes on 2 cores), Nov 28.
 - [ ] Add training days from April–May 2025 (the peak of the Brazil wave) and score more old-label days (Jan 1 – Mar 13, 2025).
 - [ ] Find out why the Mar 19, 2025 dump files are 3.5–4.1% above the API.
-- [ ] Manual check of flagged page-days (target Dec 4–6): start with `results/anomaly_flags.csv` (Ahuachapán first), then a random sample of the detector's top ghost pages.
+- [x] Manual check of the 15 pages flagged by the first rule (Nov 28): 1 pipeline error (fixed), 5 automated, 8 likely automated, 1 unclear (`results/manual_check.csv`).
+- [ ] Manual check, part 2 (target Dec 4–6): the new desktop-signal candidates in `results/anomaly_flags.csv`, then a random sample of the detector's top ghost pages. Clickstream data for March 2025 (referrers per article) could show where the redirect traffic came from.
 - [ ] Write `analyze_week1.py`: rebuild every Nov 17 table and the chart in `results/` from `results/raw_week1/`, check the numbers against the current files, and settle the definitions listed above.
 - [ ] Figures, slides, final presentation (Dec 7–10). Include the "When labels or formats change" answer.
 - [ ] Check whether the Internet Archive kept the original March–August 2025 dump files. If it did, the old-vs-new comparison becomes possible directly, and it would be the best test of the model.

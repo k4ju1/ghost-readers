@@ -22,55 +22,55 @@
     "dow"
   ],
   "valid_model": {
-    "wmae_share": 0.0278,
-    "bias_share": 0.0048,
-    "pred_auto_views": 357294.5837,
-    "auto_views": 335228,
+    "wmae_share": 0.0279,
+    "bias_share": 0.0055,
+    "pred_auto_views": 358501.9685,
+    "auto_views": 333451,
     "page_days": 16061,
-    "auto_views_error_pct": 6.5826
+    "auto_views_error_pct": 7.5126
   },
   "valid_baseline_wiki_mean": {
-    "wmae_share": 0.0338,
-    "bias_share": -0.0057,
-    "pred_auto_views": 309032.6191,
-    "auto_views": 335228,
+    "wmae_share": 0.0343,
+    "bias_share": -0.0044,
+    "pred_auto_views": 313416.5462,
+    "auto_views": 333451,
     "page_days": 16061,
-    "auto_views_error_pct": -7.8142
+    "auto_views_error_pct": -6.0082
   },
   "boundary_check": {
     "pages": 8891,
-    "corr_predicted_old_vs_actual_new": 0.7031,
+    "corr_predicted_old_vs_actual_new": 0.6982,
     "corr_actual_old_vs_actual_new": 0.646,
-    "mae_predicted_old_vs_actual_new": 0.0325,
-    "mae_actual_old_vs_actual_new": 0.0365
+    "mae_predicted_old_vs_actual_new": 0.0324,
+    "mae_actual_old_vs_actual_new": 0.0366
   },
   "old_label_days": {
-    "reported_human_views": 16156998,
-    "ghost_views": 428389.1,
-    "ghost_share_of_reported_human": 0.0265,
-    "ghost_views_net": 287432.1,
-    "ghost_share_net": 0.0178
+    "reported_human_views": 15702549,
+    "ghost_views": 386532.3,
+    "ghost_share_of_reported_human": 0.0246,
+    "ghost_views_net": 246996.9,
+    "ghost_share_net": 0.0157
   },
   "top_features": [
     {
       "feature": "desktop_share",
-      "importance": 0.1962
+      "importance": 0.208
     },
     {
       "feature": "log_total",
-      "importance": 0.1439
-    },
-    {
-      "feature": "wiki_idx",
-      "importance": 0.0888
+      "importance": 0.1296
     },
     {
       "feature": "profile_corr",
-      "importance": 0.0845
+      "importance": 0.1024
     },
     {
-      "feature": "roughness",
-      "importance": 0.0799
+      "feature": "wiki_idx",
+      "importance": 0.0774
+    },
+    {
+      "feature": "wiki_sync",
+      "importance": 0.0757
     }
   ]
 }

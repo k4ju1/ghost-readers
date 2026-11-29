@@ -24,7 +24,7 @@ python -m pipeline.train_detector --parquet "$OUT/data/parquet" --results "$OUT/
 grep -E "^validation" "$OUT/train.log"
 
 echo "== 5/6 checks"
-python -m pipeline.validate invariance-pages --parquet "$OUT/data/parquet" --results "$OUT/results" | head -4
+python -m pipeline.validate invariance-pages --parquet "$OUT/data/parquet" --results "$OUT/results" | sed -n "1,4p"
 python -m pipeline.validate injection --parquet "$OUT/data/parquet" --results "$OUT/results" \
   --models "$OUT/models" --rates 0.1 0.2 > "$OUT/inject.log" 2>&1
 grep -A7 "^shape" "$OUT/inject.log"

@@ -32,7 +32,9 @@ Joining to city pages: titles change (redirects, moves) and many dump lines
 have '-' as title, so we look up each listed title's page_id once and then keep
 every line with that page_id. Lines without a page_id are matched on title.
 The title -> page_id map is saved and reused by later runs (--rebuild-idmap
-to redo it), so day-by-day runs all use the same map.
+to redo it), so day-by-day runs all use the same map. If a listed title shows
+up with several page_ids, only the one under which the title itself got the
+most views is kept (see build_id_map).
 
 One pass: every input file is read exactly once. The format report is
 collected during that pass (Spark Observation), and kept and quarantined
@@ -49,7 +51,7 @@ import shutil
 import sys
 
 import pandas as pd
-from pyspark.sql import Observation
+from pyspark.sql import Observation, Window
 from pyspark.sql import functions as F
 
 from pipeline.common import (ACCESS_VALUES, AGENTS, PARSER_VERSION,
@@ -119,10 +121,21 @@ def load_pages(spark, path):
 
 
 def build_id_map(spark, idmap_paths, pages):
-    """(wiki, page_id) -> qid, type, using the titles in the page list."""
+    """(wiki, page_id) -> qid, type, using the titles in the page list.
+
+    A listed title can appear with more than one page_id: on 2025-03-14, a few
+    lines titled "Ahuachapán" carried the page_id of "Mukbang", which pulled
+    572,000 Mukbang views into a town of 127,000 people. So each listed title
+    keeps only the page_id under which that title itself got the most views
+    (parser v3). Found by the manual check on Nov 28, 2026.
+    """
     lines = parse_lines(read_files(spark, idmap_paths)).where(
         F.col("reason").isNull() & F.col("page_id").isNotNull())
-    return (lines.join(F.broadcast(pages), ["wiki", "title"])
+    per_id = (lines.join(F.broadcast(pages), ["wiki", "title"])
+              .groupBy("wiki", "title", "qid", "type", "page_id")
+              .agg(F.sum("total").alias("views")))
+    w = Window.partitionBy("wiki", "title").orderBy(F.desc("views"), "page_id")
+    return (per_id.withColumn("rk", F.row_number().over(w)).where(F.col("rk") == 1)
             .select("wiki", "page_id", "qid", "type")
             .dropDuplicates(["wiki", "page_id"]))
 
