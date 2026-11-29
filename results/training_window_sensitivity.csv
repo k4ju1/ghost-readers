@@ -1,0 +1,5 @@
+window,train_from,train_to,valid_from,valid_to,valid_wmae,valid_wmae_baseline,valid_auto_views_error_pct,boundary_corr_predicted,boundary_corr_old_labels,boundary_mae_predicted,boundary_mae_old_labels,old_days_ghost_share_net,old_days_ghost_share_clipped
+w7,2025-03-21,2025-03-27,2025-03-28,2025-04-03,0.0321,0.0462,0.5205,0.7158,0.7251,0.0361,0.0366,0.0134,0.0266
+w14,2025-03-21,2025-04-03,2025-04-04,2025-04-10,0.0423,0.0603,-18.8654,0.7246,0.7251,0.0355,0.0366,0.0128,0.0265
+w28,2025-03-21,2025-04-17,2025-04-18,2025-04-24,0.0329,0.0537,-12.389,0.7231,0.7251,0.0382,0.0366,0.0214,0.0318
+wall,2025-03-21,2025-05-24,2025-05-25,2025-05-31,0.0987,0.1137,-40.1312,0.6763,0.7251,0.0677,0.0366,0.0573,0.0644

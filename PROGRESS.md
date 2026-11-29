@@ -6,6 +6,34 @@ Milestones: Nov 19 checkpoint (form + 1–2 min talk) · Dec 10 final presentati
 
 ---
 
+## Nov 29, 2026
+
+### Proposal check
+Compared the work with the 9 answers submitted to Danny on Oct 29. Done: detector from the 2025 relabel, city-attention rankings before vs. after cleaning, validation by relabel and injected traffic, Spark join of the page list with the dumps. Missing: share by city size and page type (only by language), neighborhoods and transit pages (only cities and 34 landmarks), scale (2 weeks vs. "tens of billions of hourly rows per year"), trends (one week of rankings). All four addressed below.
+
+### What we did
+- `breakdown.py`: ghost share by city size, page type and country, with page-bootstrap intervals.
+- `city_pages.py`: neighborhood and transit types, 19 landmark classes, slow queries split (tested in the browser first: all 19 landmark classes in one query took about 55 s for en, close to the 60 s limit), country names. Run on Kevin's laptop: 47,558 pages (18,846 cities, 14,908 landmarks, 6,172 neighborhoods, 7,632 transit), 226 country names.
+- `prefilter_dumps.py` (laptop) + `run_filtered.sh` (Spark): download, count every line, keep only listed pages; Spark on the filtered files. Same Parquet tables as the bz2 path on the fake dumps. Mac launcher added (`run_more_days_mac.sh`).
+- Laptop run, Jan 1 - May 31, 2025: 302 files, 162.9 GB, 14,581,153,540 lines, 0 bad lines, 27.6 million kept. It stopped at 2:29 am after 161 files (laptop went to sleep or the window closed) and finished after a restart; about 4 h of work in all. 296 of 302 file totals equal the API exactly; Apr 10 and May 26 differ only in the user/automated split; Mar 19 is still open.
+- Parser `pvc-v4`: page-ID map by the title's share of views under each page ID. With a one-day map the v3 rule picked Mukbang for Ahuachapán again, and missed renamed pages (Klagenfurt, Hamm, Saïda) and titles with two page IDs (es Ámsterdam). Page IDs looked up on Mar 14, Apr 15 and May 15, 2025.
+- `train_detector.py --train-days`, `window_sensitivity.py`: training on all of Mar 21 - May 24 gave a 5.7-6.4% ghost share for the old days and doubled the natural-experiment error; the automated share of our pages rose from 6.7% (Mar 21-23) to 22.3% (May 26-31) under the same filter. Main result uses the first 14 new-label days (Mar 21 - Apr 3).
+- `trends.py`: daily published vs. estimated automated share, weekly ranking changes, chart.
+
+### Results (full run)
+- Ghost share, Jan 1 - Mar 20, 2025 (net): 1.28% overall (clipped 2.65%); pt 2.6%, en 1.5%, de 1.3%, es 0.2%, fr -0.1%. By month: Jan 0.9%, Feb 1.4%, Mar 1-20 1.7%.
+- By type: landmarks 2.7% (2.5-2.9%), transit 2.2% (1.2-2.8%), cities 0.65% (0.46-0.82%), neighborhoods 0.2% (-3.6-2.4%).
+- Training windows 7/14/28/65 days: 1.3% / 1.3% / 2.1% / 5.7%.
+- Natural experiment: tie with the raw old labels (corr 0.72 vs. 0.73; MAE 0.036 vs. 0.037). Held-out week Apr 4-10: weighted error 0.042 vs. 0.060 baseline, automated views underestimated by 19% (bots growing).
+- Injection: burst 24-52%, flat 7-29%, human-rhythm copy none. Page-level invariance ratio 1.02.
+- Flags: 392 page-days on 309 pages, 155 after Mar 21. Largest: en Angkor Wat Mar 23 (191,145 user views, 1.5% desktop), en Lagos Mar 22, en Petra Mar 23.
+- First-run result files moved to `results/archive_mar14-27_cities/`.
+
+### Not done
+- Manual check part 2 (309 flagged pages); rerun the laptop filter with `pf-v2` if second page IDs matter; score 2024; the Mar 19 gap; slides.
+
+---
+
 ## Nov 28, 2026
 
 ### Why

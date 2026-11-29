@@ -1,99 +1,227 @@
 country_qid,country
-Q423,North Korea
-Q148,People's Republic of China
-Q916,Angola
-Q928,Philippines
-Q924,Tanzania
-Q17,Japan
-Q865,Taiwan
-Q55,Netherlands
-Q232,Kazakhstan
-Q1036,Uganda
-Q212,Ukraine
-Q790,Haiti
-Q258,South Africa
-Q34,Sweden
-Q419,Peru
-Q159,Russia
-Q842,Oman
-Q962,Benin
-Q874,Turkmenistan
-Q298,Chile
-Q733,Paraguay
-Q1028,Morocco
-Q664,New Zealand
-Q37,Lithuania
-Q750,Bolivia
-Q408,Australia
-Q881,Vietnam
-Q902,Bangladesh
-Q974,Democratic Republic of the Congo
-Q41,Greece
-Q252,Indonesia
-Q837,Nepal
-Q805,Yemen
-Q155,Brazil
-Q33,Finland
-Q884,South Korea
-Q854,Sri Lanka
-Q843,Pakistan
-Q35,Denmark
-Q794,Iran
-Q96,Mexico
-Q265,Uzbekistan
-Q29,Spain
-Q36,Poland
-Q414,Argentina
-Q668,India
-Q833,Malaysia
-Q79,Egypt
-Q796,Iraq
-Q31,Belgium
-Q28,Hungary
-Q262,Algeria
-Q16,Canada
-Q878,United Arab Emirates
-Q38,Italy
-Q142,France
-Q1041,Senegal
-Q774,Guatemala
-Q858,Syria
+Q1000,Gabon
+Q1005,The Gambia
+Q1006,Guinea
+Q1007,Guinea-Bissau
 Q1008,Ivory Coast
-Q801,Israel
-Q403,Serbia
-Q43,Turkey
-Q241,Cuba
-Q213,Czech Republic
-Q786,Dominican Republic
-Q739,Colombia
-Q115,Ethiopia
-Q851,Saudi Arabia
-Q219,Bulgaria
-Q804,Panama
-Q869,Thailand
-Q145,United Kingdom
-Q953,Zambia
-Q40,Austria
-Q1033,Nigeria
-Q184,Belarus
-Q218,Romania
-Q219060,Palestine
-Q736,Ecuador
-Q30,United States
-Q39,Switzerland
-Q183,Germany
-Q889,Afghanistan
 Q1009,Cameroon
-Q822,Lebanon
-Q1045,Somalia
-Q836,Myanmar
-Q810,Jordan
-Q717,Venezuela
-Q965,Burkina Faso
-Q792,El Salvador
-Q114,Kenya
-Q954,Zimbabwe
+Q1011,Cape Verde
+Q1013,Lesotho
+Q1014,Liberia
 Q1016,Libya
-Q117,Ghana
-Q1049,Sudan
+Q1019,Madagascar
+Q1020,Malawi
+Q1025,Mauritania
+Q1027,Mauritius
+Q1028,Morocco
 Q1029,Mozambique
+Q1030,Namibia
+Q1032,Niger
+Q1033,Nigeria
+Q1036,Uganda
+Q1037,Rwanda
+Q1039,São Tomé and Príncipe
+Q1041,Senegal
+Q1042,Seychelles
+Q1044,Sierra Leone
+Q1045,Somalia
+Q1049,Sudan
+Q1050,Eswatini
+Q114,Kenya
+Q115,Ethiopia
+Q117,Ghana
+Q1246,Kosovo
+Q12544,Byzantine Empire
+Q132869361,
+Q142,France
+Q145,United Kingdom
+Q148,People's Republic of China
+Q155,Brazil
+Q159,Russia
+Q16,Canada
+Q163329,Canaan
+Q16957,East Germany
+Q17,Japan
+Q1747689,Ancient Rome
+Q179876,Kingdom of England
+Q183,Germany
+Q18387824,Peten Itza Kingdom
+Q184,Belarus
+Q189,Iceland
+Q191,Estonia
+Q20,Norway
+Q211,Latvia
+Q212,Ukraine
+Q21203,Aruba
+Q213,Czech Republic
+Q214,Slovakia
+Q215,Slovenia
+Q217,Moldova
+Q218,Romania
+Q219,Bulgaria
+Q219060,Palestine
+Q221,North Macedonia
+Q222,Albania
+Q223,Greenland
+Q224,Croatia
+Q225,Bosnia and Herzegovina
+Q227,Azerbaijan
+Q228,Andorra
+Q229,Cyprus
+Q230,Georgia
+Q232,Kazakhstan
+Q233,Malta
+Q235,Monaco
+Q236,Montenegro
+Q23681,Northern Cyprus
+Q237,Vatican City
+Q23792,Palestine
+Q238,San Marino
+Q241,Cuba
+Q242,Belize
+Q244,Barbados
+Q25,Wales
+Q252,Indonesia
+Q25230,Guernsey
+Q25279,Curaçao
+Q258,South Africa
+Q262,Algeria
+Q26273,Sint Maarten
+Q265,Uzbekistan
+Q26988,Cook Islands
+Q27,Ireland
+Q28,Hungary
+Q29,Spain
+Q298,Chile
+Q30,United States
+Q31,Belgium
+Q31354462,Republic of Abkhazia
+Q32,Luxembourg
+Q33,Finland
+Q334,Singapore
+Q34,Sweden
+Q34020,Niue
+Q347,Liechtenstein
+Q34754,Somaliland
+Q35,Denmark
+Q36,Poland
+Q36678,West Bank
+Q37,Lithuania
+Q38,Italy
+Q38872,Prussia
+Q39,Switzerland
+Q398,Bahrain
+Q399,Armenia
+Q40,Austria
+Q403,Serbia
+Q407199,Occupied Palestinian territory
+Q408,Australia
+Q41,Greece
+Q414,Argentina
+Q419,Peru
+Q423,North Korea
+Q424,Cambodia
+Q43,Turkey
+Q45,Portugal
+Q4628,Faroe Islands
+Q5066,Jin dynasty
+Q55,Netherlands
+Q574,Timor-Leste
+Q6250,Western Sahara
+Q657,Chad
+Q664,New Zealand
+Q668,India
+Q672,Tuvalu
+Q678,Tonga
+Q683,Samoa
+Q685,Solomon Islands
+Q686,Vanuatu
+Q691,Papua New Guinea
+Q695,Palau
+Q697,Nauru
+Q702,Federated States of Micronesia
+Q709,Marshall Islands
+Q710,Kiribati
+Q711,Mongolia
+Q712,Fiji
+Q717,Venezuela
+Q730,Suriname
+Q7318,Nazi Germany
+Q733,Paraguay
+Q734,Guyana
+Q736,Ecuador
+Q739,Colombia
+Q750,Bolivia
+Q754,Trinidad and Tobago
+Q756617,Kingdom of Denmark
+Q760,Saint Lucia
+Q763,Saint Kitts and Nevis
+Q766,Jamaica
+Q769,Grenada
+Q77,Uruguay
+Q774,Guatemala
+Q778,The Bahamas
+Q781,Antigua and Barbuda
+Q783,Honduras
+Q784,Dominica
+Q785,Jersey
+Q786,Dominican Republic
+Q79,Egypt
+Q790,Haiti
+Q792,El Salvador
+Q794,Iran
+Q796,Iraq
+Q800,Costa Rica
+Q801,Israel
+Q804,Panama
+Q805,Yemen
+Q810,Jordan
+Q811,Nicaragua
+Q813,Kyrgyzstan
+Q817,Kuwait
+Q819,Laos
+Q822,Lebanon
+Q826,Maldives
+Q83210,Golan Heights
+Q833,Malaysia
+Q836,Myanmar
+Q837,Nepal
+Q842,Oman
+Q843,Pakistan
+Q846,Qatar
+Q851,Saudi Arabia
+Q854,Sri Lanka
+Q858,Syria
+Q863,Tajikistan
+Q865,Taiwan
+Q869,Thailand
+Q874,Turkmenistan
+Q878,United Arab Emirates
+Q881,Vietnam
+Q884,South Korea
+Q889,Afghanistan
+Q902,Bangladesh
+Q912,Mali
+Q916,Angola
+Q917,Bhutan
+Q921,Brunei
+Q924,Tanzania
+Q928,Philippines
+Q929,Central African Republic
+Q945,Togo
+Q948,Tunisia
+Q953,Zambia
+Q954,Zimbabwe
+Q958,South Sudan
+Q96,Mexico
+Q962,Benin
+Q963,Botswana
+Q965,Burkina Faso
+Q967,Burundi
+Q9676,Isle of Man
+Q970,Comoros
+Q971,Republic of the Congo
+Q974,Democratic Republic of the Congo
+Q977,Djibouti
+Q983,Equatorial Guinea
+Q986,Eritrea

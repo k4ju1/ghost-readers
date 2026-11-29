@@ -123,21 +123,45 @@ def load_pages(spark, path):
 def build_id_map(spark, idmap_paths, pages):
     """(wiki, page_id) -> qid, type, using the titles in the page list.
 
-    A listed title can appear with more than one page_id: on 2025-03-14, a few
-    lines titled "Ahuachapán" carried the page_id of "Mukbang", which pulled
-    572,000 Mukbang views into a town of 127,000 people. So each listed title
-    keeps only the page_id under which that title itself got the most views
-    (parser v3). Found by the manual check on Nov 28, 2026.
+    A listed title can appear with more than one page_id, for three reasons:
+    - Bad pairings. On 2025-03-14, lines titled "Ahuachapán" carried the
+      page_id of "Mukbang" (40 views) as well as the town's own page_id (33
+      views), which pulled 572,000 Mukbang views into a town of 127,000
+      people. Found by the manual check on Nov 28, 2026.
+    - Renamed pages. The list holds today's titles. en "Klagenfurt" was in 2025
+      a redirect to "Klagenfurt_am_Wörthersee", so its views sit under that
+      page's id, where "Klagenfurt" is only 44% of the views; a second id, the
+      redirect page itself, has 2 views.
+    - New page ids. es "Ámsterdam" appears under two ids with about 700 and
+      1,000 views on three sample days, each id carrying almost only that title.
+
+    Rule (parser v4, Nov 29). share = the title's views under a page_id divided
+    by all views under that page_id. A title keeps every page_id where its share
+    is at least 50%. It also keeps the page_id under which it has the most views,
+    if its share there is at least 1%, or at least 0.1% when no page_id reaches
+    50% (renamed pages whose old title gets little traffic, e.g. en
+    "Hamm,_Westphalia": 2 of 300 views). If two listed titles claim the same
+    page_id, the one with the higher share gets it. v3 kept only the page_id
+    with the most views, which picked Mukbang's id when built from one day; the
+    bad pairing has a share of about 0.01%.
     """
     lines = parse_lines(read_files(spark, idmap_paths)).where(
         F.col("reason").isNull() & F.col("page_id").isNotNull())
-    per_id = (lines.join(F.broadcast(pages), ["wiki", "title"])
-              .groupBy("wiki", "title", "qid", "type", "page_id")
-              .agg(F.sum("total").alias("views")))
-    w = Window.partitionBy("wiki", "title").orderBy(F.desc("views"), "page_id")
-    return (per_id.withColumn("rk", F.row_number().over(w)).where(F.col("rk") == 1)
-            .select("wiki", "page_id", "qid", "type")
-            .dropDuplicates(["wiki", "page_id"]))
+    by_title = lines.groupBy("wiki", "page_id", "title").agg(F.sum("total").alias("v"))
+    id_total = by_title.groupBy("wiki", "page_id").agg(F.sum("v").alias("id_total"))
+    cand = (by_title.join(F.broadcast(pages), ["wiki", "title"])
+            .join(id_total, ["wiki", "page_id"])
+            .withColumn("share", F.col("v") / F.col("id_total")))
+    wt = Window.partitionBy("wiki", "title")
+    wb = wt.orderBy(F.desc("v"), "page_id")
+    keep = (cand.withColumn("rk", F.row_number().over(wb))
+            .withColumn("has_main", F.max((F.col("share") >= 0.5).cast("int")).over(wt))
+            .where((F.col("share") >= 0.5)
+                   | ((F.col("rk") == 1) & (F.col("share") >= F.when(F.col("has_main") == 1, 0.01)
+                                            .otherwise(0.001)))))
+    w2 = Window.partitionBy("wiki", "page_id").orderBy(F.desc("share"), F.desc("v"), "title")
+    return (keep.withColumn("rk2", F.row_number().over(w2)).where(F.col("rk2") == 1)
+            .select("wiki", "page_id", "qid", "type"))
 
 
 def report_exprs(files):
@@ -209,8 +233,9 @@ def main(argv=None):
         print(f"using saved page_id map {idmap_path}")
     else:
         idmap_dates = parse_dates_arg(args.idmap_dates) if args.idmap_dates else [dates[0]]
-        idmap_paths = [p for p in paths if any(
-            dump_filename(d, "user").replace(".bz2", "") in p for d in idmap_dates)] or paths[:1]
+        idmap_paths = [p for p in (os.path.join(args.raw_dir, dump_filename(d, "user")
+                                                .replace(".bz2", args.suffix)) for d in idmap_dates)
+                       if os.path.exists(p)] or paths[:1]
         build_id_map(spark, idmap_paths, pages).write.mode("overwrite").parquet(idmap_path)
         id_map = spark.read.parquet(idmap_path)
         print(f"{pages.count():,} listed pages -> {id_map.count():,} page_ids found in "

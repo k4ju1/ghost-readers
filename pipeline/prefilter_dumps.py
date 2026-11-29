@@ -12,12 +12,16 @@ runs on the much smaller output and rechecks every kept line:
 Which lines are kept
   - every line of the listed wikis whose title is a listed title (any page_id,
     including "null"), so parse_dumps can rebuild the same title -> page_id map;
-  - every line of the listed wikis whose page_id belongs to a listed title
-    (redirect titles, "-" titles, mobile-app rows);
+  - every line of the listed wikis whose page_id appeared with a listed title
+    in the --idmap-date user file (redirect titles, "-" titles);
   - every line of the listed wikis that fails a format check, so parse_dumps
     puts it in quarantine as before.
-The page_id of a listed title is the one with the most views under that title
-in one user file (--idmap-date), the same rule as parse_dumps (parser pvc-v3).
+Every page_id seen with a listed title is kept (pf-v2, Nov 29), so parse_dumps
+can choose among them (parser pvc-v4: a title can have several page_ids, and a
+few pairings are wrong, e.g. "Ahuachapán" with the page_id of "Mukbang"). pf-v1
+kept only the page_id with the most views under the title on that day, so for
+files filtered with pf-v1 the redirect lines of a title's other page_ids are
+missing; the title's own lines are all there.
 
 What is counted for every line of every file (results/prefilter_report.csv)
   lines, 6-field and 5-field lines, bad field count, unknown access value,
@@ -54,7 +58,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pipeline import fetch_dumps
 from pipeline.common import ACCESS_VALUES, AGENTS, DUMP_BASE, dump_filename, parse_date
 
-PREFILTER_VERSION = "pf-v1"
+PREFILTER_VERSION = "pf-v2"
 REPORT_FIELDS = ["file", "data_date", "agent", "lines", "fields_6", "fields_5",
                  "bad_field_count", "bad_access", "bad_total", "null_page_id",
                  "dash_title_lines", "views_ok", "kept_lines", "kept_views",
@@ -108,7 +112,7 @@ def load_titles(paths, wikis):
 
 
 def build_id_map(user_file, titles, wiki_prefixes):
-    """For each listed title, the page_id with the most views under that title."""
+    """Every (listed title, page_id) pair in one user file, with its views."""
     views = {}
     with bz2.open(user_file, "rb") as fin:
         for line in fin:
@@ -121,12 +125,7 @@ def build_id_map(user_file, titles, wiki_prefixes):
                 continue
             k = (p[0], p[1], int(p[2]))
             views[k] = views.get(k, 0) + int(p[4])
-    best = {}
-    for (w, t, pid), v in views.items():
-        cur = best.get((w, t))
-        if cur is None or v > cur[1] or (v == cur[1] and pid < cur[0]):
-            best[(w, t)] = (pid, v)
-    return {(w, t): pid for (w, t), (pid, _) in best.items()}
+    return views
 
 
 # ---- worker side -------------------------------------------------------------
@@ -305,12 +304,13 @@ def main(argv=None):
     id_map = build_id_map(path, titles, prefixes)
     with open(idmap_csv, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["wiki", "title", "page_id"])
-        for (wk, t), pid in sorted(id_map.items()):
-            w.writerow([wk.decode(), t.decode("utf-8", "replace"), pid])
-    ids = frozenset((wk, str(pid).encode()) for (wk, _), pid in id_map.items())
-    log(f"page_id map from {os.path.basename(path)}: {len(id_map):,} of {len(titles):,} titles "
-        f"found ({time.time() - t0:,.0f} s); saved {idmap_csv}")
+        w.writerow(["wiki", "title", "page_id", "views"])
+        for (wk, t, pid), v in sorted(id_map.items()):
+            w.writerow([wk.decode(), t.decode("utf-8", "replace"), pid, v])
+    ids = frozenset((wk, str(pid).encode()) for (wk, _, pid) in id_map)
+    n_titles = len({(wk, t) for (wk, t, _) in id_map})
+    log(f"page_ids from {os.path.basename(path)}: {n_titles:,} of {len(titles):,} titles found, "
+        f"{len(ids):,} page_ids ({time.time() - t0:,.0f} s); saved {idmap_csv}")
 
     # 2. download (threads) -> filter (processes); results written as they finish
     report_path = os.path.join(args.out, "prefilter_report.csv")

@@ -1,0 +1,11 @@
+wiki,type,pages,spearman_reported_vs_corrected,pages_that_moved,largest_move
+de.wikipedia,city,3318,0.9995,3062,493
+de.wikipedia,landmark,7,1.0,0,0
+en.wikipedia,city,3917,0.9998,3781,341
+en.wikipedia,landmark,7,1.0,0,0
+es.wikipedia,city,3103,0.9996,2920,426
+es.wikipedia,landmark,7,1.0,0,0
+fr.wikipedia,city,3133,0.9995,2928,364
+fr.wikipedia,landmark,7,1.0,0,0
+pt.wikipedia,city,2421,0.9996,2231,191
+pt.wikipedia,landmark,6,0.9856,1,1

@@ -60,8 +60,8 @@ def weekly_rank(pred):
         g = g[g["reported"] > 0]
         if len(g) < 20:
             continue
-        r1 = g["reported"].rank(ascending=False, method="min")
-        r2 = g["corrected"].rank(ascending=False, method="min")
+        r1 = g["reported"].rank(ascending=False, method="first")
+        r2 = g["corrected"].rank(ascending=False, method="first")
         move = (r1 - r2).abs()
         top = 100
         rows.append({"week": wk, "wiki": wiki, "first_day": g["first_day"].min().date(),

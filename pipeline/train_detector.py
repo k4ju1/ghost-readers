@@ -91,6 +91,13 @@ def main(argv=None):
     ap.add_argument("--results", default="results")
     ap.add_argument("--models", default="models")
     ap.add_argument("--valid-days", type=int, default=2)
+    ap.add_argument("--train-days", type=int, default=0,
+                    help="train on the first N new-label days only and validate on the "
+                         "--valid-days that follow them (0: train on all but the last "
+                         "--valid-days). The bot load changes over time, so the days just "
+                         "after the relabel are the closest counterfactual for the old days.")
+    ap.add_argument("--predictions", default=None,
+                    help="where to write the scored page-days (default: <parquet>/predictions)")
     ap.add_argument("--min-total", type=int, default=20,
                     help="page-days with fewer views are not used for training or scoring")
     ap.add_argument("--max-depth", type=int, default=5)
@@ -106,26 +113,33 @@ def main(argv=None):
     new_dates = sorted(r["date"] for r in new.select("date").distinct().collect())
     if len(new_dates) < 2:
         sys.exit("Need at least 2 new-label days (Mar 21 - Aug 28, 2025) to train and validate.")
-    n_valid = min(args.valid_days, len(new_dates) - 1)
-    cut = new_dates[-n_valid]
-    train, valid = new.where(F.col("date") < cut), new.where(F.col("date") >= cut)
-    print(f"train: {new_dates[0]}..{new_dates[-n_valid - 1]} ({train.count():,} page-days), "
-          f"valid: {cut}..{new_dates[-1]} ({valid.count():,} page-days), "
+    if args.train_days:
+        train_dates = new_dates[:args.train_days]
+        valid_dates = new_dates[args.train_days:args.train_days + args.valid_days] or new_dates[-1:]
+    else:
+        n_valid = min(args.valid_days, len(new_dates) - 1)
+        train_dates, valid_dates = new_dates[:-n_valid], new_dates[-n_valid:]
+    train = new.where(F.col("date").isin(train_dates))
+    valid = new.where(F.col("date").isin(valid_dates))
+    print(f"train: {train_dates[0]}..{train_dates[-1]} ({train.count():,} page-days), "
+          f"valid: {valid_dates[0]}..{valid_dates[-1]} ({valid.count():,} page-days), "
           f"old-label page-days to score: {old.count():,}")
 
     # 1. Validation on held-out new-label days.
     model = make_pipeline(args.max_depth, args.max_iter).fit(train)
     v = predict(model, valid).join(wiki_baseline(train), "wiki", "left").fillna({"baseline_share": 0.0})
-    metrics = {"train_dates": [str(new_dates[0]), str(new_dates[-n_valid - 1])],
-               "valid_dates": [str(cut), str(new_dates[-1])],
+    metrics = {"train_dates": [str(train_dates[0]), str(train_dates[-1])],
+               "valid_dates": [str(valid_dates[0]), str(valid_dates[-1])],
+               "final_model_trained_on": ([str(train_dates[0]), str(train_dates[-1])] if args.train_days
+                                          else [str(new_dates[0]), str(new_dates[-1])]),
                "features": FEATURES,
                "valid_model": scores(v, "pred_share"),
                "valid_baseline_wiki_mean": scores(v, "baseline_share")}
     print("validation, model   :", metrics["valid_model"])
     print("validation, baseline:", metrics["valid_baseline_wiki_mean"])
 
-    # 2. Refit on all new-label days and apply to old-label days.
-    final = make_pipeline(args.max_depth, args.max_iter).fit(new)
+    # 2. Refit (on the training window, or on all new-label days) and score.
+    final = (model if args.train_days else make_pipeline(args.max_depth, args.max_iter).fit(new))
     final.write().overwrite().save(os.path.join(args.models, "detector_gbt"))
     gbt = final.stages[-1]
     imp = pd.DataFrame({"feature": FEATURES + ["wiki_idx"],
@@ -140,8 +154,9 @@ def main(argv=None):
     keep = ["qid", "type", "wiki", "date", "regime", "user_views", "auto_views", "total",
             "share_auto", "pred_share", "pred_auto_views", "ghost_views",
             "ghost_views_net", "snapshot_user", "snapshot_automated"]
-    scored.select(*keep).write.mode("overwrite").parquet(os.path.join(args.parquet, "predictions"))
-    sc = spark.read.parquet(os.path.join(args.parquet, "predictions"))
+    pred_path = args.predictions or os.path.join(args.parquet, "predictions")
+    scored.select(*keep).write.mode("overwrite").parquet(pred_path)
+    sc = spark.read.parquet(pred_path)
     old_sc = sc.where(F.col("regime") == "old")
 
     by_page = (old_sc.groupBy("qid", "type", "wiki")

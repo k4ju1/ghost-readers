@@ -27,7 +27,7 @@ ACCESS_VALUES = ("desktop", "mobile-web", "mobile-app")
 DUMP_NAME_RE = re.compile(r"pageviews-(\d{8})-(user|automated|spider)\.bz2$")
 
 # Bump this when the parser changes, so every Parquet row says which parser wrote it.
-PARSER_VERSION = "pvc-v3"
+PARSER_VERSION = "pvc-v4"
 
 
 def parse_date(text):

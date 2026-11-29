@@ -1,11 +1,15 @@
 {
   "train_dates": [
     "2025-03-21",
-    "2025-03-25"
+    "2025-04-03"
   ],
   "valid_dates": [
-    "2025-03-26",
-    "2025-03-27"
+    "2025-04-04",
+    "2025-04-10"
+  ],
+  "final_model_trained_on": [
+    "2025-03-21",
+    "2025-04-03"
   ],
   "features": [
     "log_total",
@@ -22,55 +26,55 @@
     "dow"
   ],
   "valid_model": {
-    "wmae_share": 0.0279,
-    "bias_share": 0.0055,
-    "pred_auto_views": 358501.9685,
-    "auto_views": 333451,
-    "page_days": 16061,
-    "auto_views_error_pct": 7.5126
+    "wmae_share": 0.0423,
+    "bias_share": -0.02,
+    "pred_auto_views": 2105529.4716,
+    "auto_views": 2595108,
+    "page_days": 118708,
+    "auto_views_error_pct": -18.8654
   },
   "valid_baseline_wiki_mean": {
-    "wmae_share": 0.0343,
-    "bias_share": -0.0044,
-    "pred_auto_views": 313416.5462,
-    "auto_views": 333451,
-    "page_days": 16061,
-    "auto_views_error_pct": -6.0082
+    "wmae_share": 0.0603,
+    "bias_share": -0.0305,
+    "pred_auto_views": 1849362.4172,
+    "auto_views": 2595108,
+    "page_days": 118708,
+    "auto_views_error_pct": -28.7366
   },
   "boundary_check": {
-    "pages": 8891,
-    "corr_predicted_old_vs_actual_new": 0.6982,
-    "corr_actual_old_vs_actual_new": 0.646,
-    "mae_predicted_old_vs_actual_new": 0.0324,
+    "pages": 19204,
+    "corr_predicted_old_vs_actual_new": 0.7246,
+    "corr_actual_old_vs_actual_new": 0.7251,
+    "mae_predicted_old_vs_actual_new": 0.0355,
     "mae_actual_old_vs_actual_new": 0.0366
   },
   "old_label_days": {
-    "reported_human_views": 15702549,
-    "ghost_views": 386532.3,
-    "ghost_share_of_reported_human": 0.0246,
-    "ghost_views_net": 246996.9,
-    "ghost_share_net": 0.0157
+    "reported_human_views": 289254922,
+    "ghost_views": 7668669.3,
+    "ghost_share_of_reported_human": 0.0265,
+    "ghost_views_net": 3693547.0,
+    "ghost_share_net": 0.0128
   },
   "top_features": [
     {
       "feature": "desktop_share",
-      "importance": 0.208
+      "importance": 0.2708
     },
     {
       "feature": "log_total",
-      "importance": 0.1296
-    },
-    {
-      "feature": "profile_corr",
-      "importance": 0.1024
+      "importance": 0.1332
     },
     {
       "feature": "wiki_idx",
-      "importance": 0.0774
+      "importance": 0.1022
     },
     {
-      "feature": "wiki_sync",
-      "importance": 0.0757
+      "feature": "max_hour_share",
+      "importance": 0.0961
+    },
+    {
+      "feature": "roughness",
+      "importance": 0.0699
     }
   ]
 }
