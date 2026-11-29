@@ -104,6 +104,20 @@ NYU Big Data 课程项目，2026 年秋季。组员：Kevin Lin、Haozheng Liu�
 - 在真实页面上的注入测试：爆发型假流量能认出 35–65%，平铺型 12–33%，模仿真人作息的一点也认不出（[`results/injection_test.csv`](results/injection_test.csv)）。
 - 最重要的特征是桌面端占比、页面体量、和当天维基作息曲线的相关性，以及维基语言（[`results/feature_importance.csv`](results/feature_importance.csv)）。
 
+**按城市大小、页面类型和国家分**（[`results/ghost_by_size.csv`](results/ghost_by_size.csv)、[`results/ghost_by_type.csv`](results/ghost_by_type.csv)、[`results/ghost_by_country.csv`](results/ghost_by_country.csv)；`pipeline/breakdown.py`）。比例是幽灵浏览量（净值）除以报告的真人浏览量；95% 区间来自按页面重抽样。
+
+| 城市人口 | 页面条目 | 幽灵比例 | 95% 区间 |
+|---|---:|---:|---|
+| 10 万–25 万 | 7,669 | 2.0% | 1.8–2.2% |
+| 25 万–50 万 | 3,402 | 1.6% | 1.3–2.0% |
+| 50 万–100 万 | 1,969 | 1.4% | 0.9–1.8% |
+| 100 万–500 万 | 2,157 | 1.1% | 0.6–1.5% |
+| 500 万以上 | 691 | 1.7% | 1.4–2.0% |
+
+- 一个页面条目是一个城市在一种语言里的页面。小城市的比例最高；最小一档和 100 万–500 万这档的区间不重叠。
+- 页面类型：城市 1.6%（15,888 个条目）；地标 4.3%（区间 3.0–5.5%），但只有 34 个页面。街区和交通站正在补充（见"下一步"）。
+- 至少有 20 个页面条目的国家（98 个）：比例最高的是朝鲜 5.1%（87 个条目）、中国 3.7%（1,235 个）、安哥拉 3.3%、菲律宾 3.2%、日本 3.0%。巴西 2.0%，印度 1.8%，美国 0.6%（区间 −0.1–1.2%），德国 0.6%。
+
 这些都是下限：只统计 2025 年新过滤器能抓到的部分。
 
 ### 6. 有些机器人两个过滤器都没抓到
@@ -279,6 +293,7 @@ Wikimedia 自己的说法：
 | 6. 特征 | `python -m pipeline.build_features` | `data/parquet/page_day` |
 | 7. 检测器 | `python -m pipeline.train_detector` | `results/detector_metrics.json`、`results/ghost_by_*.csv`、`results/ranking_change.csv` |
 | 8. 检验 | `python -m pipeline.validate invariance-pages` 和 `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`、`results/injection_test.csv` |
+| 8b. 分组和趋势 | `python -m pipeline.breakdown` 和 `python -m pipeline.trends` | `results/ghost_by_*.csv`、`results/trend_*.csv`、`results/fig_trend_boundary.png` |
 | 9. 保存 | 提交 `results/`、`data/city_pages.csv`、`raw/manifest.csv`，并在 PROGRESS.md 里加一条带日期的记录 | |
 
 大小和耗时：
@@ -320,7 +335,10 @@ Wikimedia 自己的说法：
 │   ├── build_features.py         Spark：每个页面每天一行，12 个特征
 │   ├── train_detector.py         Spark MLlib：用新标签训练，给旧标签日打分
 │   ├── validate.py               不变性检验和注入测试
-│   └── flag_anomalies.py         两个过滤器都漏掉的机器人：基于规则的候选
+│   ├── flag_anomalies.py         两个过滤器都漏掉的机器人：基于规则的候选
+│   ├── breakdown.py              按城市大小、页面类型、国家分的幽灵比例
+│   ├── trends.py                 校正前后的每日 automated 占比和每周排名
+│   └── prefilter_dumps.py        笔记本端：下载、逐行计数、只保留清单里的页面
 ├── run_downloads_windows.bat     Windows：双击完成第 2–4 步的下载
 ├── run_city_pages_windows.bat    Windows：双击重新生成 data/city_pages.csv
 ├── tests/                        埋了已知机器人的假数据；端到端冒烟测试
@@ -386,7 +404,7 @@ Wikimedia 自己的说法：
 - [ ] 从 Wikidata 生成城市页面清单（`pipeline.city_pages`）。查询还没在真实服务上跑过，第一次运行时检查它打印的数量。
 - [x] Spark 解析器在一个真实文件上跑通（2025-05-25，11-28）：修好 `null` page ID 后，10 个测试页面和 API 一致。
 - [x] 2025-03-14 至 27 的数据已在 Kevin 的笔记本上下载（17.25 GB，约 35 分钟），并在云端工作区跑完整个管道（2 核约 70 分钟），11-28。
-- [ ] 加入 2025 年 4–5 月（巴西机器人潮高峰）的训练日，并给更多旧标签日打分（2025-01-01 至 03-13）。
+- [ ] 扩大规模，11-28 开始（`run_more_days_windows.bat`）：页面清单加上街区、更多地标和交通站（`city_pages.py`），2025-01-01 至 05-31 的数据在笔记本上下载并过滤（`prefilter_dumps.py`，约 170 GB）。之后：用 03-21 至 05-31（巴西机器人潮高峰）训练，给 01-01 至 03-20 打分，重跑分组统计和 `trends.py`。
 - [ ] 查明 2025-03-19 的数据文件为什么比 API 高 3.5–4.1%。
 - [x] 人工核对第一版规则标出的 15 个页面（11-28）：1 个管道错误（已修复），5 个自动流量，8 个很可能是自动流量，1 个说不清（`results/manual_check.csv`）。
 - [ ] 人工核对第二部分（目标 12-04 至 12-06）：`results/anomaly_flags.csv` 里桌面端信号新标出的候选，再随机抽查检测器给出的幽灵浏览量最高的页面。2025 年 3 月的 clickstream 数据（每篇文章的来源页）也许能查出重定向流量从哪里来。

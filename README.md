@@ -104,6 +104,20 @@ These numbers replace a first version (1.8% overall) that included views of 36 u
 - Injection test on real pages: the detector picks up 35–65% of injected burst traffic and 12–33% of flat traffic, and none of the traffic that copies the human daily rhythm ([`results/injection_test.csv`](results/injection_test.csv)).
 - The most important features are desktop share, page size, correlation with the wiki's daily rhythm, and the wiki ([`results/feature_importance.csv`](results/feature_importance.csv)).
 
+**By city size, page type and country** ([`results/ghost_by_size.csv`](results/ghost_by_size.csv), [`results/ghost_by_type.csv`](results/ghost_by_type.csv), [`results/ghost_by_country.csv`](results/ghost_by_country.csv); `pipeline/breakdown.py`). Shares are net ghost views over reported human views; the 95% intervals come from resampling pages.
+
+| City population | Page entries | Ghost share | 95% interval |
+|---|---:|---:|---|
+| 100,000–250,000 | 7,669 | 2.0% | 1.8–2.2% |
+| 250,000–500,000 | 3,402 | 1.6% | 1.3–2.0% |
+| 500,000–1 million | 1,969 | 1.4% | 0.9–1.8% |
+| 1–5 million | 2,157 | 1.1% | 0.6–1.5% |
+| over 5 million | 691 | 1.7% | 1.4–2.0% |
+
+- A page entry is one city in one language. Smaller cities have the highest share; the intervals of the smallest group and the 1–5 million group do not overlap.
+- Page type: cities 1.6% (15,888 entries); landmarks 4.3% (interval 3.0–5.5%), but these are only 34 pages. Neighborhoods and transit stations are being added (Next steps).
+- Countries with at least 20 page entries (98 countries): the highest shares are North Korea 5.1% (87 entries), China 3.7% (1,235), Angola 3.3%, the Philippines 3.2% and Japan 3.0%. Brazil is at 2.0%, India 1.8%, the United States 0.6% (interval −0.1–1.2%) and Germany 0.6%.
+
 These are lower bounds: they count only what the 2025 filter would catch.
 
 ### 6. Some bots get past both filters
@@ -277,6 +291,7 @@ Run on Linux, macOS, WSL or Google Colab ([`notebooks/run_on_colab.ipynb`](noteb
 | 6. Features | `python -m pipeline.build_features` | `data/parquet/page_day` |
 | 7. Detector | `python -m pipeline.train_detector` | `results/detector_metrics.json`, `results/ghost_by_*.csv`, `results/ranking_change.csv` |
 | 8. Checks | `python -m pipeline.validate invariance-pages` and `python -m pipeline.validate injection` | `results/invariance_check_pages.csv`, `results/injection_test.csv` |
+| 8b. Breakdown and trends | `python -m pipeline.breakdown` and `python -m pipeline.trends` | `results/ghost_by_*.csv`, `results/trend_*.csv`, `results/fig_trend_boundary.png` |
 | 9. Save | Commit `results/`, `data/city_pages.csv`, `raw/manifest.csv`; add a dated entry to PROGRESS.md | |
 
 Size and time:
@@ -318,7 +333,10 @@ The two scripts from week 1 use only the Python standard library. Before running
 │   ├── build_features.py         Spark: one row per page and day, 12 features
 │   ├── train_detector.py         Spark MLlib: train on new labels, score old-label days
 │   ├── validate.py               invariance checks and bot injection test
-│   └── flag_anomalies.py         bots both filters missed: rule-based candidates
+│   ├── flag_anomalies.py         bots both filters missed: rule-based candidates
+│   ├── breakdown.py              ghost share by city size, page type and country
+│   ├── trends.py                 daily automated share and weekly rankings, before vs. after correction
+│   └── prefilter_dumps.py        laptop side: download, count every line, keep listed pages only
 ├── run_downloads_windows.bat     Windows: double-click to download steps 2-4
 ├── run_city_pages_windows.bat    Windows: double-click to rebuild data/city_pages.csv
 ├── tests/                        fake dumps with known bots; end-to-end smoke test
@@ -383,7 +401,7 @@ Target dates are from the Nov 19 plan, updated Nov 28. If you did any of this ou
 - [ ] Build the city page list from Wikidata (`pipeline.city_pages`). The query has not been run against the live service yet; check the counts it prints.
 - [x] Spark parser run on one real file (May 25, 2025, Nov 28): matches the API for all 10 test pages after fixing the `null` page IDs.
 - [x] Mar 14–27, 2025 downloaded on Kevin's laptop (17.25 GB, about 35 minutes) and run through the whole pipeline in the cloud workspace (about 70 minutes on 2 cores), Nov 28.
-- [ ] Add training days from April–May 2025 (the peak of the Brazil wave) and score more old-label days (Jan 1 – Mar 13, 2025).
+- [ ] Scale-up, started Nov 28 (`run_more_days_windows.bat`): a page list with neighborhoods, more landmarks and transit stations (`city_pages.py`), and Jan 1 – May 31, 2025 downloaded and filtered on the laptop (`prefilter_dumps.py`, about 170 GB). Then: train on Mar 21 – May 31 (the peak of the Brazil wave), score Jan 1 – Mar 20, and rerun the breakdown and `trends.py`.
 - [ ] Find out why the Mar 19, 2025 dump files are 3.5–4.1% above the API.
 - [x] Manual check of the 15 pages flagged by the first rule (Nov 28): 1 pipeline error (fixed), 5 automated, 8 likely automated, 1 unclear (`results/manual_check.csv`).
 - [ ] Manual check, part 2 (target Dec 4–6): the new desktop-signal candidates in `results/anomaly_flags.csv`, then a random sample of the detector's top ghost pages. Clickstream data for March 2025 (referrers per article) could show where the redirect traffic came from.
