@@ -126,8 +126,8 @@ def build_id_map(spark, idmap_paths, pages):
     A listed title can appear with more than one page_id, for three reasons:
     - Bad pairings. On 2025-03-14, lines titled "Ahuachapán" carried the
       page_id of "Mukbang" (40 views) as well as the town's own page_id (33
-      views), which pulled 572,000 Mukbang views into a town of 127,000
-      people. Found by the manual check on Nov 28, 2026.
+      views); in the first run this put 36,000-104,000 Mukbang views a day
+      (on 8 of 14 days) on a town of 127,000 people. Found by the manual check on Nov 28, 2026.
     - Renamed pages. The list holds today's titles. en "Klagenfurt" was in 2025
       a redirect to "Klagenfurt_am_Wörthersee", so its views sit under that
       page's id, where "Klagenfurt" is only 44% of the views; a second id, the
