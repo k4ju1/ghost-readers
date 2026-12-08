@@ -14,6 +14,11 @@ Milestones: Nov 19 checkpoint (form + 1–2 min talk) · Dec 10 final presentati
 - Slides 6 and 7 had 131 and 154 words for 40 and 30 seconds of talk. Cut to the results and rules, larger type. Notes for slides 1 and 8 shortened; the 8 notes now read at about 2 words a second.
 - Claude Slides copy of the deck updated to match.
 
+### Manual check of the three largest full-run flags
+- en Angkor Wat and en Petra (Mar 23, 2025) and en Lagos (Mar 22). Recomputed from our filtered dumps: the totals (191,145, 111,402, 111,594) equal `anomaly_flags.csv`; the article's own title carries 99.84%, 99.97% and 99.60% of each page ID's views; mobile web is 98.4%, 99.1% and 99.1%; the hourly mobile-web curves of Angkor Wat and Petra on Mar 23 correlate 0.9896.
+- From the API and edit histories (Dec 8 check, not recomputed here): each spike is the page's highest day from Jan 2024 to Oct 2026; no spike of similar size in the other language versions checked; no edits on Lagos and Petra that day, one maintenance-bot edit on Angkor Wat.
+- The Angkor Wat equinox sunrise ran Mar 21–23, 2025 (85,453 visitors, APSARA National Authority), so Angkor Wat stays unclear; Petra moves with it hour by hour, so it is unclear too. Lagos fits the likely-automated pattern of the first check. Rows added to `results/manual_check.csv`; backup slide 15 and the next-steps slide updated.
+
 ---
 
 ## Nov 29, 2026

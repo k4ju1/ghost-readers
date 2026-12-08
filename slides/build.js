@@ -336,13 +336,13 @@ async function icon(name, color, size = 256) {
       { name: "Real event", labels: ["Townsville", "Naypyidaw"], values: [34, 40] },
       { name: "Suspect spike", labels: ["Townsville", "Naypyidaw"], values: [1, 10] },
     ], {
-      x: 5.3, y: 1.1, w: 4.3, h: 3.0, barDir: "col", ...chartText, ...quietGrid(), chartColors: [HEX.accent4, HEX.accent2, HEX.accent1], showValue: true, dataLabelPosition: "outEnd",
+      x: 5.3, y: 1.1, w: 4.3, h: 2.7, barDir: "col", ...chartText, ...quietGrid(), chartColors: [HEX.accent4, HEX.accent2, HEX.accent1], showValue: true, dataLabelPosition: "outEnd",
       dataLabelFormatCode: "0\"%\"", showTitle: true, title: "Share of views from desktop (%)", showLegend: true, legendPos: "b", legendFontFace: "+mn-lt", legendFontSize: 11, legendColor: HEX.dk2,
       valAxisMinVal: 0, valAxisMaxVal: 50, valAxisMajorUnit: 10, barGapWidthPct: 50, objectName: "desktop share real vs suspect chart",
     });
-    s.addText("Real events: Townsville floods (Feb 2, 2025), Myanmar earthquake (Mar 28, 2025). Full run: 309 pages flagged, not yet checked; the largest is Angkor Wat on Mar 23, 2025 (191,145 views, 1.5% desktop).",
-      { x: 5.3, y: 4.15, w: 4.3, h: 0.85, fontSize: 11, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
-    NOTE(s, BACKUP, N, "[Speaker 1, about 1.5 min] The detector cannot see bots the new filter also misses, so we flagged suspicious spikes with a rule that does not use Wikimedia's labels and checked 15 pages by hand. The clearest case turned out to be our own bug: a wrong page ID put 36,000 to 104,000 views a day of the article Mukbang on a town of 127,000 people. We fixed the parser. Five pages are clearly automated: three obscure redirect titles that got tens of thousands of views in March 2025 and almost none in any other month, and two pages with two-day bursts every five days. Eight more are likely automated. The chart shows the signal that worked: real news, like the Townsville floods or the Myanmar earthquake, keeps the page's usual desktop share; the suspect spikes are almost all mobile. On the full run the rule flags 309 pages; checking them is our next step.");
+    s.addText("Real events: Townsville floods (Feb 2), Myanmar earthquake (Mar 28, 2025). Full run: 309 pages flagged; the 3 largest checked on Dec 8. Each is that page's biggest day from Jan 2024 to Oct 2026, 98–99% mobile web, in one language. Angkor Wat and Petra rose and fell together on Mar 23 (hourly correlation 0.990), suggesting one shared source; Angkor Wat's equinox sunrise (Mar 21–23) leaves its cause open.",
+      { x: 5.3, y: 3.88, w: 4.3, h: 1.2, fontSize: 11, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
+    NOTE(s, BACKUP, N, "[Speaker 1, about 1.5 min] The detector cannot see bots the new filter also misses, so we flagged suspicious spikes with a rule that does not use Wikimedia's labels and checked 15 pages by hand. The clearest case turned out to be our own bug: a wrong page ID put 36,000 to 104,000 views a day of the article Mukbang on a town of 127,000 people. We fixed the parser. Five pages are clearly automated: three obscure redirect titles that got tens of thousands of views in March 2025 and almost none in any other month, and two pages with two-day bursts every five days. Eight more are likely automated. The chart shows the signal that worked: real news, like the Townsville floods or the Myanmar earthquake, keeps the page's usual desktop share; the suspect spikes are almost all mobile. On the full run the rule flags 309 pages. We checked the three largest: Angkor Wat and Petra on March 23, Lagos on March 22. Each was that page's biggest day since January 2024, almost all mobile web, in one language. Angkor Wat and Petra rose and fell together hour by hour, correlation 0.99, which suggests one shared source. But Angkor Wat also had its equinox sunrise that weekend, with 85,000 visitors, so we leave its cause open. The other 306 pages are next.");
 
   };
   const slide_labels = (SEC, MC = "Content", BACKUP = false, N = null) => {
@@ -385,7 +385,7 @@ async function icon(name, color, size = 256) {
     s.addText(lim.map((t, i) => ({ text: t, options: { bullet: true, breakLine: i < lim.length - 1 } })), { x: 0.7, y: 1.75, w: 4.0, h: 3.1, fontSize: 13, color: C.text1, valign: "top", margin: 0, paraSpaceAfter: 5, isTextBox: true });
     box(s, 5.1, 1.15, 4.4, 3.4, C.background2, "next steps card");
     s.addText("Next", { x: 5.3, y: 1.25, w: 4.0, h: 0.4, fontSize: 16, bold: true, color: HEX.accent2, margin: 0, isTextBox: true });
-    const nxt = ["Check the 309 flagged pages by hand, starting with Angkor Wat, Petra and Lagos",
+    const nxt = ["Check the other 306 flagged pages; find the shared source behind Angkor Wat and Petra on Mar 23",
       "Score 2024 to see whether the ghost share changes over a longer period",
       "Use March 2025 clickstream data to see where the redirect traffic came from",
       "Rerun with every new Wikimedia rewrite; the pipeline flags changed files"];
