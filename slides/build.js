@@ -299,19 +299,19 @@ async function icon(name, color, size = 256) {
   s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Does it hold up? Four checks, one tie");
     const checks = [
-      [ic.check, HEX.accent2, "Held-out week (Apr 4–10)", "Error 0.042 vs. 0.060 for the per-wiki baseline. But it underestimated that week's automated views by 19%: bots were growing."],
-      [ic.equal, HEX.accent3, "Natural experiment, 19,204 pages", "Predicted old-week share vs. actual new-week share: correlation 0.72, the same as the raw old labels (0.73). A tie, not a win."],
-      [ic.check, HEX.accent2, "Invariance at the switch", "Day-to-day change of user + automated: 1.02× a normal day. Automated alone: 1.14×. The total really is stable."],
-      [ic.warn, HEX.accent1, "Injected fake bots", "Bursts: 24–52% found. Flat traffic: 7–29%. Bots that copy the human daily rhythm: none."],
+      [ic.check, HEX.accent2, "Held-out week (Apr 4–10)", "Error 0.042 vs. 0.060 for the baseline; automated views 19% too low, because bots kept growing."],
+      [ic.equal, HEX.accent3, "Natural experiment", "On 19,204 pages it correlates 0.725 with the next week, the same as the raw old labels: a tie."],
+      [ic.check, HEX.accent2, "Invariance at the switch", "User + automated changed 1.02× a normal day; automated alone 1.14×."],
+      [ic.warn, HEX.accent1, "Injected fake bots", "Found: 24 to 52% of bursts, 7 to 29% of flat traffic, none that copy the human rhythm."],
     ];
     checks.forEach((c, i) => {
       const x = 0.5 + (i % 2) * 4.6, y = 1.15 + Math.floor(i / 2) * 1.95;
       box(s, x, y, 4.4, 1.8, C.background2, `check ${i + 1}`);
       dot(s, x + 0.2, y + 0.22, 0.55, c[1], c[0], c[2]);
-      s.addText([{ text: c[2], options: { bold: true, fontSize: 15, breakLine: true } }, { text: c[3], options: { fontSize: 13 } }],
-        { x: x + 0.95, y: y + 0.15, w: 3.3, h: 1.55, color: C.text1, valign: "top", margin: 0, paraSpaceAfter: 3, isTextBox: true });
+      s.addText([{ text: c[2], options: { bold: true, fontSize: 17, breakLine: true } }, { text: c[3], options: { fontSize: 16 } }],
+        { x: x + 0.95, y: y + 0.15, w: 3.3, h: 1.55, color: C.text1, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true });
     });
-    NOTE(s, BACKUP, N, "[Speaker 3, about 1.5 min] We have no ground truth for bots, so we check four ways. One: on the week after the training window, the detector beats a simple per-language baseline, but it underestimates automated views by 19 percent, again because bots were growing. Two, the natural experiment: the last week before the switch and the first week after are the same season, different filter. Our predicted share for the old week should match the actual share of the new week. It correlates 0.72, exactly as well as the raw old labels. On cities alone it won, 0.70 against 0.65; on the full page set it is a tie, and we report that. Three: the total is stable across the switch, which the method assumes. Four: we inject fake bot traffic. Bursts are found, flat traffic partly, and bots that copy human rhythm not at all.");
+    NOTE(s, BACKUP, N, "[Speaker 3, about 1.5 min] We have no ground truth for bots, so we check four ways. One: on the week after the training window, the detector beats a simple per-language baseline, but it underestimates automated views by 19 percent, again because bots were growing. Two, the natural experiment: the last week before the switch and the first week after are the same season, different filter. Our predicted share for the old week should match the actual share of the new week. It correlates 0.725, exactly as well as the raw old labels. On cities alone it won, 0.70 against 0.65; on the full page set it is a tie, and we report that. Three: the total is stable across the switch, which the method assumes. Four: we inject fake bot traffic. Bursts are found, flat traffic partly, and bots that copy human rhythm not at all.");
 
   };
   const slide_manual = (SEC, MC = "Content", BACKUP = false, N = null) => {
@@ -350,25 +350,24 @@ async function icon(name, color, size = 256) {
   s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "When labels or formats change, the data tells us");
     const stp = [
-      [ic.eye, "Detect", "Manifest of every file's date, size and checksum; a check before each run. Every line is counted by format check."],
-      [ic.archive, "Keep versions", "Never overwrite a file; each row records its file version and parser version."],
-      [ic.split, "Never mix regimes", "Each day is tagged with the filter that labeled it; we train within one."],
+      [ic.eye, "Detect", "Check every file's date, size and checksum before each run; count every line by format."],
+      [ic.archive, "Keep versions", "Never overwrite a file; every row records file and parser version."],
+      [ic.split, "Never mix regimes", "Tag each day with the filter that labeled it; train within one."],
       [ic.swap, "Translate", "Compare regimes only through the model built on total traffic."],
     ];
     stp.forEach((st, i) => {
       const x = 0.5 + i * 2.3;
-      box(s, x, 1.15, 2.15, 2.35, C.background2, `process step ${i + 1}`);
+      box(s, x, 1.15, 2.15, 2.0, C.background2, `process step ${i + 1}`);
       dot(s, x + 0.15, 1.3, 0.55, HEX.accent2, st[0], st[1]);
       s.addText(st[1], { x: x + 0.8, y: 1.3, w: 1.3, h: 0.55, fontSize: 15, bold: true, color: C.text1, valign: "middle", margin: 0, isTextBox: true });
-      s.addText(st[2], { x: x + 0.15, y: 1.95, w: 1.9, h: 1.5, fontSize: 12, color: C.text1, valign: "top", margin: 0, isTextBox: true });
+      s.addText(st[2], { x: x + 0.15, y: 1.95, w: 1.9, h: 1.15, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
     });
     const ev = [
-      "Both recent relabels reached the files before the announcement; we saw the 2026 one on Nov 17, two days before Wikimedia's post.",
-      "The format report caught 10.4% of lines with page ID “null”, which the docs do not describe; the parser now handles them.",
-      "296 of 302 file totals equal the API exactly; on 2 days only the user/automated split differs.",
+      "Both recent relabels changed the files before the announcement (2026: we saw it Nov 17, Wikimedia posted Nov 19).",
+      "The format check found 10.4% of lines with page ID “null”; 296 of 302 file totals equal the API exactly.",
     ];
     s.addText(ev.map((e, i) => ({ text: e, options: { bullet: true, breakLine: i < ev.length - 1 } })),
-      { x: 0.5, y: 3.7, w: 9.0, h: 1.35, fontSize: 13, color: C.text1, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true });
+      { x: 0.5, y: 3.45, w: 9.0, h: 1.2, fontSize: 15, color: C.text1, valign: "top", margin: 0, paraSpaceAfter: 6, isTextBox: true });
     NOTE(s, BACKUP, N, "[Speaker 1, about 1 min. Danny asked for this.] What if new labels or format changes make new data look different from old data? It already happened three times: the automated label in 2020, the 2025 reclassification, and a new system called KAPOW in 2026. In both recent cases the files changed before the announcement, so we do not wait for announcements. Four rules. Detect: a manifest of every file's date, size and checksum, checked before each run, and every line counted by format check, so a new format shows up as a jump. That is how we found 10 percent of lines with a page ID of null. Keep every version. Never mix label regimes. And translate between regimes only through our model, built on the total that both labels agree on.");
 
   };
@@ -507,7 +506,7 @@ async function icon(name, color, size = 256) {
   const MAIN = "5-minute talk", BK = "Backup for questions";
   pres.addSection({ title: MAIN });
   slide_title(MAIN, "Content", false,
-    "[Speaker 1 · 0:00–0:15] We are Ghost Readers. Researchers read Wikipedia pageviews of cities as a measure of public attention, using the views Wikipedia labels human. Our question: how many of those human views are actually bots?");
+    "[Speaker 1 · 0:00–0:15] We are Ghost Readers. Studies use Wikipedia pageviews of cities to measure attention, counting only the views labeled human. Our question: how many of those are bots?");
   slide_relabel(MAIN, "Content", false,
     "[Speaker 1 · 0:15–0:55] Tourism and attention studies from 2015 to 2026 count only views labeled user. On March 21, 2025 Wikimedia switched to a new bot filter and rewrote every file from March 21 to August 28, so the old labels are gone; the chart shows how much the automated share moves. We cannot compare two labels on the same traffic. So we learn what the new filter does and apply it to January 1 to March 20, the last days that still carry the old labels.");
   slide_dataMethod(MAIN,
@@ -521,7 +520,7 @@ async function icon(name, color, size = 256) {
   slide_labels(MAIN, "Content", false,
     "[Speaker 3 · 4:10–4:40] Danny asked what happens when labels or formats change. They already did, three times, and the files changed before the announcements. So the pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and compares regimes only through the model built on the total.");
   slide_takeaways(MAIN, "Closing dark", false,
-    "[Speaker 3 · 4:40–5:00] Three takeaways: 1.3 percent of human views on city-related pages were bots by Wikimedia's newer rule, 2.7 on landmarks; the training period decides the answer; and rankings hold, but single pages and landmarks need care. Code and every result file are on GitHub. Thank you.");
+    "[Speaker 3 · 4:40–5:00] Three takeaways. 1.3 percent of human views on city-related pages were bots by the 2025 rule, 2.7 on landmarks. The training period decides the answer. Rankings hold, but single pages need care. Code and results are on GitHub. Thank you.");
 
   pres.addSection({ title: BK });
   slide_question(BK, "Content backup", true);

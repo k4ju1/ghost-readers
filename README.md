@@ -138,7 +138,7 @@ The chart ([`results/fig_trend_boundary.png`](results/fig_trend_boundary.png), `
 
 **Checks** (all in [`results/`](results/)):
 - Held-out week after the training window (Apr 4–10): weighted error of the predicted share 0.042, against 0.060 for the per-wiki baseline.
-- Natural experiment, 19,204 pages: the predicted share in the last old-label week correlates 0.72 with the actual share in the first new-label week, the same as the raw old-label share (0.73); mean error 0.036 vs. 0.037. On this page set the detector does not beat the raw labels page by page. In the first run (cities only) it did, 0.70 vs. 0.65.
+- Natural experiment, 19,204 pages: the predicted share in the last old-label week correlates 0.725 with the actual share in the first new-label week, the same as the raw old-label share (0.725); mean error 0.036 vs. 0.037. On this page set the detector does not beat the raw labels page by page. In the first run (cities only) it did, 0.70 vs. 0.65.
 - Page-level invariance at Mar 21 (15,694 pages): the median day-to-day change of `user + automated` is 1.02 times that of other days, against 1.14 for `automated` alone ([`results/invariance_check_pages.csv`](results/invariance_check_pages.csv)).
 - Injection test: the detector picks up 24–52% of injected burst traffic, 7–29% of flat traffic, and none of the traffic that copies the human daily rhythm ([`results/injection_test.csv`](results/injection_test.csv)).
 - Most important features: desktop share, page size, the wiki, and the share of views in the busiest hour ([`results/feature_importance.csv`](results/feature_importance.csv)).

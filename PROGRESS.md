@@ -6,6 +6,16 @@ Milestones: Nov 19 checkpoint (form + 1–2 min talk) · Dec 10 final presentati
 
 ---
 
+## Dec 8, 2026
+
+### Deck review before Dec 10
+- Checked every number on the 8 talk slides against `results/` (detector_metrics.json, ghost_by_*.csv, injection_test.csv, invariance_check_pages.csv, ranking_change.csv, trend_*.csv, prefilter_report.csv). All match.
+- The natural-experiment correlations are 0.7246 (detector) and 0.7251 (raw old labels). Shown before as "0.72 vs. 0.73", which reads as a gap; now 0.725 for both, here, in both READMEs and on slide 6.
+- Slides 6 and 7 had 131 and 154 words for 40 and 30 seconds of talk. Cut to the results and rules, larger type. Notes for slides 1 and 8 shortened; the 8 notes now read at about 2 words a second.
+- Claude Slides copy of the deck updated to match.
+
+---
+
 ## Nov 29, 2026
 
 ### Proposal check
@@ -24,7 +34,7 @@ Compared the work with the 9 answers submitted to Danny on Oct 29. Done: detecto
 - Ghost share, Jan 1 - Mar 20, 2025 (net): 1.28% overall (clipped 2.65%); pt 2.6%, en 1.5%, de 1.3%, es 0.2%, fr -0.1%. By month: Jan 0.9%, Feb 1.4%, Mar 1-20 1.7%.
 - By type: landmarks 2.7% (2.5-2.9%), transit 2.2% (1.2-2.8%), cities 0.65% (0.46-0.82%), neighborhoods 0.2% (-3.6-2.4%).
 - Training windows 7/14/28/65 days: 1.3% / 1.3% / 2.1% / 5.7%.
-- Natural experiment: tie with the raw old labels (corr 0.72 vs. 0.73; MAE 0.036 vs. 0.037). Held-out week Apr 4-10: weighted error 0.042 vs. 0.060 baseline, automated views underestimated by 19% (bots growing).
+- Natural experiment: tie with the raw old labels (corr 0.725 vs. 0.725; MAE 0.036 vs. 0.037). Held-out week Apr 4-10: weighted error 0.042 vs. 0.060 baseline, automated views underestimated by 19% (bots growing).
 - Injection: burst 24-52%, flat 7-29%, human-rhythm copy none. Page-level invariance ratio 1.02.
 - Flags: 392 page-days on 309 pages, 155 after Mar 21. Largest: en Angkor Wat Mar 23 (191,145 user views, 1.5% desktop), en Lagos Mar 22, en Petra Mar 23.
 - First-run result files moved to `results/archive_mar14-27_cities/`.
