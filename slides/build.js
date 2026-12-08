@@ -234,7 +234,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_dataMethod = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "14.6 billion lines, one model that translates labels");
-    hatnote(s, ["Main articles: ", link("Pipeline"), " and ", link("Method"), " (backup slides 10 and 11)"], { w: 5.3 });
+    hatnote(s, ["Main articles: ", link("Method"), " and ", link("Pipeline"), " (report, sections 4 and 5)"], { w: 5.3 });
     s.addText([txt("We read every line of 302 daily dump files and kept the 0.19% that belong to our pages."), sup("[1]"),
       txt(" A relabel moves views between "), b("user"), txt(" and "), b("automated"), txt(" but leaves their sum alone, so the model learns only from the total."), sup("[2]")],
       { x: 0.5, y: 1.32, w: 5.6, h: 0.85, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
@@ -286,7 +286,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_window = (SEC, MC = "Content", BACKUP = false, N = null) => {
     const s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Bots kept growing, so when you train matters");
-    hatnote(s, ["Main article: ", link("Appendix: training windows in full"), " (backup slide 19)"]);
+    hatnote(s, ["Main article: ", link("Validation: training window"), " (report, section 7)"]);
     const wkLabels = ["3/21", "3/28", "4/4", "4/11", "4/18", "4/25", "5/2", "5/9", "5/16", "5/23"];
     s.addChart(pres.charts.LINE, [{ name: "Automated share (%)", labels: wkLabels, values: DATA.weekly.share.slice(0, 10) }], {
       x: 0.4, y: 1.3, w: 4.6, h: 3.65, ...chartText, ...quietGrid(), chartColors: [RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
@@ -320,7 +320,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       [b("Injected fake bots"), "Found 24–52% of bursts and 7–29% of flat traffic; none that copy the human rhythm", v("Partial", PARTIAL)],
     ];
     wikiTable(s, rows, { x: 0.5, y: 1.12, w: 9.0, colW: [2.35, 5.4, 1.25], fontSize: 14, rowH: [0.4, 0.72, 0.72, 0.72, 0.72], objectName: "checks comparison table" });
-    hatnote(s, ["See also: ", link("Some bots slip past both filters"), " (backup slide 15) · ", link("Training windows in full"), " (backup slide 19)"], { x: 0.5, y: 4.55, w: 9.0, h: 0.3 });
+    hatnote(s, ["See also: ", link("Some bots slip past both filters"), " (slide 9) · ", link("Talk:Ghost readers"), " for limits (slide 10)"], { x: 0.5, y: 4.55, w: 9.0, h: 0.3 });
     REF(s, "results/detector_metrics.json · results/invariance_check_pages.csv · results/injection_test.csv");
     NOTE(s, BACKUP, N, "[Speaker 3, about 1.5 min] We have no ground truth for bots, so we check four ways. One: on the week after the training window, the detector beats a simple per-language baseline, but it underestimates automated views by 19 percent, again because bots were growing. Two, the natural experiment: the last week before the switch and the first week after are the same season, different filter. Our predicted share for the old week should match the actual share of the new week. It correlates 0.725, exactly as well as the raw old labels. On cities alone it won, 0.70 against 0.65; on the full page set it is a tie, and we report that. Three: the total is stable across the switch, which the method assumes. Four: we inject fake bot traffic. Bursts are found, flat traffic partly, and bots that copy human rhythm not at all.");
   };
@@ -557,12 +557,19 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       { name: "Real event", labels: ["Townsville", "Naypyidaw"], values: [34, 40] },
       { name: "Suspect spike", labels: ["Townsville", "Naypyidaw"], values: [1, 10] },
     ], {
-      x: 5.3, y: 1.05, w: 4.3, h: 2.55, barDir: "col", ...chartText, ...quietGrid(), chartColors: [HEX.accent4, HEX.accent2, HEX.accent1], showValue: true, dataLabelPosition: "outEnd",
+      x: 5.3, y: 1.0, w: 4.3, h: 1.95, barDir: "col", ...chartText, ...quietGrid(), chartColors: [HEX.accent4, HEX.accent2, HEX.accent1], showValue: true, dataLabelPosition: "outEnd",
       dataLabelFormatCode: "0\"%\"", showTitle: true, title: "Share of views from desktop (%)", showLegend: true, legendPos: "b", legendFontFace: "+mn-lt", legendFontSize: 11, legendColor: HEX.dk2,
-      valAxisMinVal: 0, valAxisMaxVal: 50, valAxisMajorUnit: 10, barGapWidthPct: 50, objectName: "desktop share real vs suspect chart",
+      valAxisMinVal: 0, valAxisMaxVal: 60, valAxisMajorUnit: 20, barGapWidthPct: 50, objectName: "desktop share real vs suspect chart",
     });
-    s.addText("Real events: Townsville floods (Feb 2), Myanmar earthquake (Mar 28, 2025). Full run: 309 pages flagged; the 3 largest checked on Dec 8. Each is that page's biggest day from Jan 2024 to Oct 2026, 98–99% mobile web, in one language. Angkor Wat and Petra rose and fell together on Mar 23 (hourly correlation 0.990), suggesting one shared source; Angkor Wat's equinox sunrise (Mar 21–23) leaves its cause open.",
-      { x: 5.3, y: 3.7, w: 4.3, h: 1.3, fontSize: 11, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
+    const v = (t, fill) => ({ text: t, options: { bold: true, align: "center", fill: { color: fill } } });
+    wikiTable(s, [
+      wikiHead(["Largest flags", "Views", "Desktop", "Verdict"]),
+      ["Angkor Wat, 3/23", "191,145", "1.5% (34)", v("Unclear", PARTIAL)],
+      ["Lagos, 3/22", "111,594", "0.6% (38)", v("Likely bot", "FFC7C7")],
+      ["Petra, 3/23", "111,402", "0.8% (30)", v("Unclear", PARTIAL)],
+    ], { x: 5.3, y: 3.05, w: 4.3, colW: [1.45, 0.8, 0.95, 1.1], fontSize: 10.5, rowH: 0.27, objectName: "three largest flags table" });
+    s.addText("Chart: usual day, a real event (Townsville floods, Feb 2, 2025; Myanmar earthquake, Mar 28, 2025) and the suspect spike. Table: en pages, 2025; desktop share on the spike day (usual share). Angkor Wat and Petra moved together hour by hour (r = 0.990); the equinox sunrise, Mar 21–23, may explain part of Angkor Wat.",
+      { x: 5.3, y: 4.25, w: 4.3, h: 0.8, fontSize: 9.5, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
     REF(s, "results/manual_check.csv · results/anomaly_flags.csv · APSARA National Authority, Mar 2025");
     NOTE(s, BACKUP, N, "[Speaker 1, about 1.5 min] The detector cannot see bots the new filter also misses, so we flagged suspicious spikes with a rule that does not use Wikimedia's labels and checked 15 pages by hand. The clearest case turned out to be our own bug: a wrong page ID put 36,000 to 104,000 views a day of the article Mukbang on a town of 127,000 people. We fixed the parser. Five pages are clearly automated: three obscure redirect titles that got tens of thousands of views in March 2025 and almost none in any other month, and two pages with two-day bursts every five days. Eight more are likely automated. The chart shows the signal that worked: real news, like the Townsville floods or the Myanmar earthquake, keeps the page's usual desktop share; the suspect spikes are almost all mobile. On the full run the rule flags 309 pages. We checked the three largest: Angkor Wat and Petra on March 23, Lagos on March 22. Each was that page's biggest day since January 2024, almost all mobile web, in one language. Angkor Wat and Petra rose and fell together hour by hour, correlation 0.99, which suggests one shared source. But Angkor Wat also had its equinox sunrise that weekend, with 85,000 visitors, so we leave its cause open. The other 306 pages are next.");
 
@@ -627,22 +634,18 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   slide_window(MAIN, "Content", false,
     "[Speaker 2 · 2:35–3:20] Our biggest surprise: under the same new filter, the automated share of our pages nearly tripled in ten weeks. A detector carries the bot level of its training period into the days it scores. Trained on all of April and May, it says 5.7 percent, four times higher, and fails our check across the switch. Trained on the one or two weeks next to the switch, it says 1.3 percent either way. That is our number, and anyone using these labels should say which period they rely on.");
   slide_checks(MAIN, "Content", false,
-    "[Speaker 3 · 3:20–4:05] There is no ground truth for bots, so four checks. It beats a baseline on the next week. Across the switch, the same season with a different filter, it ties the raw old labels page by page; we report that. The total is stable at the switch, as the method assumes. Injected fake bots: bursts are found, bots that copy human rhythm are not. Manual checks also found bots that pass both filters, and one bug of our own, now fixed; details are in the backup slides.");
+    "[Speaker 3 · 3:20–4:05] There is no ground truth for bots, so four checks. It beats a baseline on the next week. Across the switch, the same season with a different filter, it ties the raw old labels page by page; we report that. The total is stable at the switch, as the method assumes. Injected fake bots: bursts are found, bots that copy human rhythm are not. Manual checks also found bots that pass both filters, and one bug of our own, now fixed; details are on slide 9.");
   slide_labels(MAIN, "Content", false,
     "[Speaker 3 · 4:05–4:35] Danny asked what happens when labels or formats change. They already did, three times, and the files changed before the announcements. So the pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and compares regimes only through the model built on the total.");
   slide_takeaways(MAIN,
     "[Speaker 3 · 4:35–5:00] Three takeaways. 1.3 percent of human views on city-related pages were bots by the 2025 rule, 2.7 on landmarks. The training period decides the answer. Rankings hold, but single pages need care. Code and results are on GitHub. Thank you.");
 
+  // Backup kept to two slides so the deck stays within 10. The other backup slides
+  // (question, pipeline, method, result, types, trends, appendix) are still defined above;
+  // add them back here if needed. Their content is in the final report.
   pres.addSection({ title: BK });
-  slide_question(BK, "Content backup", true);
-  slide_pipeline(BK, "Content backup", true);
-  slide_method(BK, "Content backup", true);
-  slide_result(BK, "Content backup", true);
-  slide_types(BK, "Content backup", true);
-  slide_trends(BK, "Content backup", true);
   slide_manual(BK, "Content backup", true);
   slide_limits(BK, "Content backup", true);
-  slide_appendix(BK, "Content backup", true);
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);

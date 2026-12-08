@@ -217,3 +217,4 @@ The original idea (compare old vs. new labels on the same traffic) is not possib
 - Khadivi & Ramakrishnan 2016: https://ojs.aaai.org/index.php/AAAI/article/view/19078
 - Donovan et al. 2017: https://content.iospress.com/articles/statistical-journal-of-the-iaos/sji160320
 - Eustache & Favier 2026: https://acss-dig.psl.eu/blog/behind-the-content-wikipedia-mobile-views-and-tourism-activity
+- Deck cut to 10 slides: the 8 talk slides plus two backup slides, the manual check (now with a table of the three largest flags) and the talk page of limits and next steps. The other backup material is in the final report; the slide functions stay in `slides/build.js`.
