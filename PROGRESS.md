@@ -218,3 +218,4 @@ The original idea (compare old vs. new labels on the same traffic) is not possib
 - Donovan et al. 2017: https://content.iospress.com/articles/statistical-journal-of-the-iaos/sji160320
 - Eustache & Favier 2026: https://acss-dig.psl.eu/blog/behind-the-content-wikipedia-mobile-views-and-tourism-activity
 - Deck cut to 10 slides: the 8 talk slides plus two backup slides, the manual check (now with a table of the three largest flags) and the talk page of limits and next steps. The other backup material is in the final report; the slide functions stay in `slides/build.js`.
+- Dec 9: slide text cut down. Each talk slide keeps its Wikipedia element and the numbers the script points at; long sentences, the contents and citation boxes on slide 1, the training-window paragraph and error column, and the guideline examples were removed. Speaker notes unchanged.

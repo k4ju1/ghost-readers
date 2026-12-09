@@ -150,22 +150,14 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "Ghost readers");
     s.addText("From Ghost Readers, an NYU Big Data study of Wikipedia pageviews", { x: 0.5, y: 0.97, w: 5.7, h: 0.24, fontSize: 10.5, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
-    hatnote(s, ["This article is about automated visits counted as human readers. For readers of ghost stories, see ", link("Ghost story"), "."], { x: 0.8, y: 1.27, w: 5.4, h: 0.4 });
-    s.addText([b("Ghost readers"), txt(" are automated visits that Wikipedia's bot filter labels as human. Studies of tourism and city attention count these views as people."),
-      sup("[citation needed]", { italic: true }), txt(" We measure how many there are on 47,558 city, landmark, neighborhood and transit pages in five Wikipedias.")],
-      { x: 0.5, y: 1.78, w: 5.65, h: 1.15, fontSize: 14, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
-    // Contents
-    box(s, 0.5, 3.05, 2.85, 1.95, HEX.lt2, "contents");
-    s.addText("Contents", { x: 0.5, y: 3.1, w: 2.85, h: 0.28, fontSize: 12, bold: true, align: "center", color: HEX.dk1, margin: 0, isTextBox: true });
-    ["The 2025 relabel", "Data and method", "Result", "When you train matters", "Checks", "When the labels change", "Takeaways"].forEach((t, i) =>
-      s.addText([txt(`${i + 1}`, { color: HEX.dk2 }), link("   " + t)], { x: 0.7, y: 3.42 + i * 0.22, w: 2.6, h: 0.22, fontSize: 11, margin: 0, valign: "middle", isTextBox: true }));
-    // Cite this page
-    s.addText([b("Cite this study", { breakLine: true }), txt("Lin, K., Liu, H., & Liu, H. (2026). ", { breakLine: false }), txt("Ghost readers: how much of Wikipedia's attention to cities is real?", { italic: true }),
-      txt(" NYU Big Data Management and Analysis, final presentation, Dec 10, 2026. "), link("github.com/k4ju1/ghost-readers")],
-      { x: 3.55, y: 3.08, w: 2.6, h: 1.9, fontSize: 10.5, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true });
+    hatnote(s, ["For readers of ghost stories, see ", link("Ghost story"), "."], { x: 0.8, y: 1.3, w: 5.4, h: 0.26 });
+    s.addText([b("Ghost readers"), txt(" are bots that Wikipedia counts as human readers. Studies of cities count them as people."), sup("[citation needed]", { italic: true })],
+      { x: 0.5, y: 1.8, w: 5.6, h: 1.15, fontSize: 20, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
+    s.addText("How many are there?", { x: 0.5, y: 3.1, w: 5.6, h: 0.5, fontSize: 22, bold: true, color: RED, fontFace: THEME.headFontFace, valign: "middle", margin: 0, isTextBox: true });
+    s.addText("Kevin Lin · Haozheng Liu · Haoyi Liu\nNYU Big Data Management and Analysis · Dec 10, 2026", { x: 0.5, y: 4.3, w: 5.6, h: 0.6, fontSize: 11, color: HEX.dk2, valign: "bottom", margin: 0, isTextBox: true });
     // Taxobox
     const tx = 6.35, tw = 3.15;
-    box(s, tx, 0.97, tw, 3.98, HEX.lt2, "taxobox");
+    box(s, tx, 0.97, tw, 3.55, HEX.lt2, "taxobox");
     s.addShape(RECT, { x: tx + 0.05, y: 1.02, w: tw - 0.1, h: 0.34, fill: { color: TAXO }, line: { color: TAXO, width: 0 }, objectName: "taxobox title" });
     s.addText("Ghost reader", { x: tx + 0.05, y: 1.02, w: tw - 0.1, h: 0.34, fontSize: 15, bold: true, align: "center", valign: "middle", color: HEX.dk1, margin: 0, isTextBox: true });
     s.addShape(RECT, { x: tx + 0.1, y: 1.43, w: tw - 0.2, h: 1.15, fill: { color: HEX.lt1 }, line: { color: HEX.accent6, width: 0.75 }, objectName: "taxobox image frame" });
@@ -178,14 +170,14 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       showLegend: false, objectName: "taxobox image: daily automated share",
       altText: "Line chart: daily automated share of the study's pages, Jan 1 to May 31, 2025, as published and as estimated under the new filter",
     });
-    s.addText([txt("Automated share of the study's pages by day, Jan–May 2025: as published "), txt("(grey)", { color: HEX.dk2 }), txt(" and estimated under the 2025 filter "), txt("(red)", { color: RED })],
-      { x: tx + 0.1, y: 2.62, w: tw - 0.2, h: 0.4, fontSize: 8.5, color: HEX.dk1, align: "center", valign: "top", margin: 0, isTextBox: true });
-    s.addShape(RECT, { x: tx + 0.05, y: 3.07, w: tw - 0.1, h: 0.24, fill: { color: TAXO }, line: { color: TAXO, width: 0 }, objectName: "classification band" });
-    s.addText("Scientific classification", { x: tx + 0.05, y: 3.07, w: tw - 0.1, h: 0.24, fontSize: 10.5, bold: true, align: "center", valign: "middle", color: HEX.dk1, margin: 0, isTextBox: true });
-    [["Kingdom:", "Web traffic"], ["Class:", "Automated"], ["Order:", "Labeled human"], ["Habitat:", "Landmark and transit pages"], ["Detected by:", "The 2025 bot filter"], ["Population:", "1.3% of “human” views"]].forEach((r, i) => {
-      const y = 3.36 + i * 0.255;
-      s.addText(r[0], { x: tx + 0.15, y, w: 0.95, h: 0.25, fontSize: 10, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
-      s.addText(r[1], { x: tx + 1.1, y, w: tw - 1.2, h: 0.25, fontSize: 10, color: i === 5 ? RED : HEX.dk1, bold: i === 5, valign: "middle", margin: 0, isTextBox: true });
+    s.addText([txt("Bot share by day, Jan–May 2025: published "), txt("(grey)", { color: HEX.dk2 }), txt(", estimated "), txt("(red)", { color: RED })],
+      { x: tx + 0.1, y: 2.63, w: tw - 0.2, h: 0.36, fontSize: 8.5, color: HEX.dk1, align: "center", valign: "top", margin: 0, isTextBox: true });
+    s.addShape(RECT, { x: tx + 0.05, y: 3.03, w: tw - 0.1, h: 0.24, fill: { color: TAXO }, line: { color: TAXO, width: 0 }, objectName: "classification band" });
+    s.addText("Scientific classification", { x: tx + 0.05, y: 3.03, w: tw - 0.1, h: 0.24, fontSize: 10.5, bold: true, align: "center", valign: "middle", color: HEX.dk1, margin: 0, isTextBox: true });
+    [["Kingdom:", "Web traffic"], ["Class:", "Automated"], ["Habitat:", "Landmark and transit pages"], ["Population:", "1.3% of “human” views"]].forEach((r, i) => {
+      const y = 3.32 + i * 0.27;
+      s.addText(r[0], { x: tx + 0.15, y, w: 0.95, h: 0.26, fontSize: 10.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
+      s.addText(r[1], { x: tx + 1.1, y, w: tw - 1.2, h: 0.26, fontSize: 10.5, color: i === 3 ? RED : HEX.dk1, bold: i === 3, valign: "middle", margin: 0, isTextBox: true });
     });
     REF(s, "results/trend_daily.csv · results/detector_metrics.json");
     s.addNotes(N);
@@ -195,37 +187,33 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_relabel = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "In 2025 Wikimedia overwrote its own labels", { view: "View history" });
-    s.addText("Revision history of the bot labels in the pageview dumps, newest first", { x: 0.5, y: 0.98, w: 6.1, h: 0.26, fontSize: 11, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
-    const cp = [txt("(", { color: HEX.dk2 }), link("cur"), txt(" | ", { color: HEX.dk2 }), link("prev"), txt(")  ", { color: HEX.dk2 })];
+    s.addText("Revision history of the bot labels, newest first", { x: 0.5, y: 0.98, w: 6.1, h: 0.26, fontSize: 11, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
+    const cp = [txt("(", { color: HEX.dk2 }), link("cur"), txt(" | ", { color: HEX.dk2 }), link("prev"), txt(")   ", { color: HEX.dk2 })];
     const dots = txt("  . .  ", { color: HEX.dk2 });
     const rev = [
-      [link("Nov 2026"), dots, txt("(relabeled Jun 20 – Sep 7, 2026, 80 days; announced Nov 19)", { italic: true, color: HEX.dk2 })],
-      [link("May 2026"), dots, txt("(relabeled Jan 1 – Apr 6, 2026, 96 days; no announcement found)", { italic: true, color: HEX.dk2 })],
-      [link("Apr 2026"), dots, txt("(relabeled Dec 1–31, 2025, 31 days; no announcement found)", { italic: true, color: HEX.dk2 })],
-      [link("Sep 26 – Oct 7, 2025", { bold: true }), dots, txt("(+48.7% automated on Mar 21)", { bold: true, color: "006400" }), dots,
-        txt("(new bot filter: relabeled Mar 21 – Aug 28, 2025, 161 days; announced Oct 17)", { italic: true, color: HEX.dk2 })],
+      [link("Nov 2026"), dots, txt("relabeled Jun 20 – Sep 7, 2026", { italic: true, color: HEX.dk2 })],
+      [link("Sep 26 – Oct 7, 2025", { bold: true }), dots, txt("+48.7% automated", { bold: true, color: "006400" }), dots, txt("new bot filter: relabeled Mar 21 – Aug 28, 2025", { italic: true, color: HEX.dk2 })],
       "deleted",
-      [link("Jan 2025"), dots, txt("(relabeled Jul 5 – Dec 4, 2024, 153 days; no announcement found)", { italic: true, color: HEX.dk2 })],
+      [link("Jan 2025"), dots, txt("relabeled Jul 5 – Dec 4, 2024", { italic: true, color: HEX.dk2 })],
     ];
-    let y = 1.32;
+    let y = 1.42;
     rev.forEach((r, i) => {
-      const h = i === 3 ? 0.5 : 0.34;
-      if (i === 3) s.addShape(RECT, { x: 0.45, y: y - 0.03, w: 6.2, h: h + 0.06, fill: { color: "FEF6E7" }, line: { color: "FEF6E7", width: 0 }, objectName: "the 2025 relabel" });
+      const h = i === 1 ? 0.6 : 0.4;
+      if (i === 1) s.addShape(RECT, { x: 0.45, y: y - 0.04, w: 6.2, h: h + 0.08, fill: { color: "FEF6E7" }, line: { color: "FEF6E7", width: 0 }, objectName: "the 2025 relabel" });
       const runs = r === "deleted"
-        ? [txt("(cur | prev)  ", { color: HEX.accent4 }), txt("Mar 21 – Aug 28, 2025, as labeled by the old filter", { strike: "sngStrike", color: HEX.accent4 }), txt("  (revision deleted)", { italic: true, color: HEX.dk2 })]
+        ? [txt("(cur | prev)   ", { color: HEX.accent4 }), txt("Mar 21 – Aug 28, 2025, old labels", { strike: "sngStrike", color: HEX.accent4 }), txt("   (revision deleted)", { italic: true, color: HEX.dk2 })]
         : [...cp, ...r];
-      s.addText(runs, { x: 0.5, y, w: 6.1, h, fontSize: 10.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true, objectName: `revision ${i + 1}` });
-      y += h + 0.08;
+      s.addText(runs, { x: 0.5, y, w: 6.1, h, fontSize: 12.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true, objectName: `revision ${i + 1}` });
+      y += h + 0.14;
     });
     s.addChart(pres.charts.LINE, [{ name: "Automated share (%)", labels: DATA.monthly.labels, values: DATA.monthly.share }], {
       x: 6.75, y: 1.0, w: 2.85, h: 2.85, ...chartText, ...quietGrid(), catAxisLabelFontSize: 9, valAxisLabelFontSize: 9, titleFontSize: 10,
       chartColors: [RED], lineSize: 1.75, lineDataSymbol: "none", showTitle: true, title: "Automated share of all Wikipedia views, monthly (%)",
       showLegend: false, catAxisLabelFrequency: 12, valAxisMinVal: 0, valAxisMaxVal: 50, valAxisMajorUnit: 10, objectName: "monthly automated share chart",
     });
-    ambox(s, 0.5, 4.02, 9.0, 0.95, LINK, "notice: our way in");
-    s.addText([txt("The old labels for Mar 21 – Aug 28, 2025 are gone, so old and new labels cannot be compared on the same traffic. "),
-      b("Our way in:", { color: LINK }), txt(" learn the new filter on Mar 21 – Apr 3, 2025, and apply it to Jan 1 – Mar 20, the last days with old labels.")],
-      { x: 0.75, y: 4.07, w: 8.6, h: 0.85, fontSize: 13, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
+    ambox(s, 0.5, 4.2, 9.0, 0.72, LINK, "notice: our way in");
+    s.addText([b("Our way in: ", { color: LINK }), txt("learn the new filter on Mar 21 – Apr 3, apply it to Jan 1 – Mar 20.")],
+      { x: 0.75, y: 4.2, w: 8.6, h: 0.72, fontSize: 16, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
     REF(s, "results/dump_regeneration_windows.csv · Pageviews API, monthly · Diff, Oct 17, 2025 · Diff, Nov 19, 2026");
     s.addNotes(N);
   };
@@ -234,28 +222,20 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_dataMethod = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "14.6 billion lines, one model that translates labels");
-    hatnote(s, ["Main articles: ", link("Method"), " and ", link("Pipeline"), " (report, sections 4 and 5)"], { w: 5.3 });
-    s.addText([txt("We read every line of 302 daily dump files and kept the 0.19% that belong to our pages."), sup("[1]"),
-      txt(" A relabel moves views between "), b("user"), txt(" and "), b("automated"), txt(" but leaves their sum alone, so the model learns only from the total."), sup("[2]")],
-      { x: 0.5, y: 1.32, w: 5.6, h: 0.85, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
     s.addText(bullets([
-      [b("Features from the total: "), txt("hourly shape, devices, spikes, other languages; 12 per page and day.")],
-      [b("Learn the new filter: "), txt("gradient-boosted trees predict each page-day's automated share, trained on Mar 21 – Apr 3, 2025.")],
-      [b("Translate Jan 1 – Mar 20:")],
-    ], { number: true }), { x: 0.5, y: 2.28, w: 5.6, h: 1.45, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 6, isTextBox: true });
-    s.addText("ghost views = predicted share × total views − old automated views", { x: 0.5, y: 3.8, w: 5.6, h: 0.45, fontSize: 14, italic: true, fontFace: THEME.headFontFace, color: HEX.dk1, align: "center", valign: "middle", margin: 0, isTextBox: true, objectName: "formula" });
-    s.addText("Net over all page-days. A lower bound: bots the 2025 filter also misses stay invisible.", { x: 0.5, y: 4.3, w: 5.6, h: 0.35, fontSize: 11, color: HEX.dk2, align: "center", valign: "middle", margin: 0, isTextBox: true });
-    infobox(s, { x: 6.3, y: 1.0, w: 3.2, title: "Ghost Readers pipeline", name: "pipeline infobox", labelW: 1.1, rowH: 0.3, fs: 11, rows: [
-      ["Period", "Jan 1 – May 31, 2025"],
+      [b("Features from the total: "), txt("user + automated, which a relabel can't change")],
+      [b("Learn the new filter: "), txt("Mar 21 – Apr 3, 2025")],
+      [b("Apply it to the old days: "), txt("Jan 1 – Mar 20, 2025")],
+    ], { number: true }), { x: 0.5, y: 1.2, w: 5.6, h: 1.9, fontSize: 17, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 14, isTextBox: true });
+    box(s, 0.5, 3.4, 5.6, 1.0, HEX.lt2, "formula box");
+    s.addText("ghost views = predicted share × total − old automated", { x: 0.5, y: 3.4, w: 5.6, h: 1.0, fontSize: 17, italic: true, fontFace: THEME.headFontFace, color: HEX.dk1, align: "center", valign: "middle", margin: 0, isTextBox: true, objectName: "formula" });
+    infobox(s, { x: 6.3, y: 1.05, w: 3.2, title: "Ghost Readers pipeline", name: "pipeline infobox", labelW: 1.1, rowH: 0.42, fs: 13, rows: [
       ["Days", "151"],
-      ["Dump files", "302 (162.9 GB)"],
-      ["Lines read", "14.58 B, 0 malformed"],
-      ["Kept", "27.6 M lines (0.19%)"],
-      ["Pages", "47,558 (5 Wikipedias)"],
+      ["Files", "302 (162.9 GB)"],
+      ["Lines", "14.58 billion"],
+      ["Pages", "47,558"],
       ["Model", "Spark MLlib GBT"],
-      ["Size", "80 trees, depth 5"],
-      ["Trained on", "Mar 21 – Apr 3, 2025"],
-      ["Scores", "Jan 1 – Mar 20, 2025", RED, true],
+      ["Scores", "Jan 1 – Mar 20", RED, true],
     ] });
     REF(s, "results/prefilter_report.csv · pipeline/train_detector.py");
     s.addNotes(N);
@@ -265,19 +245,19 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_resultMain = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "1.3% of “human” views were bots by the 2025 rule");
-    s.addText([txt("1.3%", { fontSize: 60, bold: true, color: RED, fontFace: THEME.headFontFace }), sup("[1]", { fontSize: 22 })],
-      { x: 0.5, y: 1.0, w: 3.7, h: 1.0, valign: "middle", margin: 0, isTextBox: true });
-    s.addText("3.69 M of 289.3 M reported human views\nJan 1 – Mar 20, 2025", { x: 0.5, y: 2.02, w: 3.7, h: 0.48, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
-    infobox(s, { x: 0.5, y: 2.6, w: 3.7, title: "Ghost share, by Wikipedia", name: "wiki infobox", labelW: 1.6, rowH: 0.27, fs: 12, rows: [
-      ["Portuguese", "2.6%", RED, true], ["English", "1.5%"], ["German", "1.3%"], ["Spanish", "0.2%"], ["French", "−0.1%"], ["Jan → Mar", "0.9 → 1.4 → 1.7%"],
+    s.addText([txt("1.3%", { fontSize: 66, bold: true, color: RED, fontFace: THEME.headFontFace }), sup("[1]", { fontSize: 22 })],
+      { x: 0.5, y: 1.0, w: 3.7, h: 1.05, valign: "middle", margin: 0, isTextBox: true });
+    s.addText("3.69 M of 289.3 M “human” views\nJan 1 – Mar 20, 2025", { x: 0.5, y: 2.05, w: 3.7, h: 0.5, fontSize: 13, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
+    infobox(s, { x: 0.5, y: 2.72, w: 3.7, title: "By Wikipedia", name: "wiki infobox", labelW: 1.9, rowH: 0.32, fs: 13, rows: [
+      ["Portuguese", "2.6%", RED, true], ["English", "1.5%"], ["German", "1.3%"], ["Spanish", "0.2%"], ["French", "−0.1%"],
     ] });
     s.addChart(pres.charts.BAR, [{ name: "Ghost share (%)", labels: ["Landmarks", "Transit stations", "Cities", "Neighborhoods"], values: [2.7, 2.2, 0.65, 0.2] }], {
-      x: 4.55, y: 1.05, w: 5.0, h: 3.3, barDir: "bar", ...chartText, ...quietGrid(), chartColors: [RED], showValue: true, dataLabelPosition: "outEnd",
-      dataLabelFormatCode: "0.0#\"%\"", showTitle: true, title: "Ghost share by page type (%)", showLegend: false, catAxisOrientation: "maxMin",
+      x: 4.55, y: 1.05, w: 5.0, h: 3.45, barDir: "bar", ...chartText, ...quietGrid(), catAxisLabelFontSize: 13, chartColors: [RED], showValue: true, dataLabelPosition: "outEnd",
+      dataLabelFontSize: 13, dataLabelFormatCode: "0.0#\"%\"", showTitle: true, title: "Ghost share by page type (%)", showLegend: false, catAxisOrientation: "maxMin",
       valAxisMinVal: 0, valAxisMaxVal: 3.5, valAxisMajorUnit: 1, valAxisLabelFormatCode: "0", barGapWidthPct: 60, objectName: "ghost share by type chart",
     });
-    s.addText([txt("95% intervals: landmarks 2.5–2.9%, transit 1.2–2.8%, cities 0.46–0.82%; neighborhoods −3.6–2.4%, too uncertain to rank."), sup("[3]")],
-      { x: 4.6, y: 4.42, w: 4.9, h: 0.55, fontSize: 11, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
+    s.addText([txt("95% intervals of landmarks and transit don't overlap cities'."), sup("[3]")],
+      { x: 4.6, y: 4.55, w: 4.9, h: 0.35, fontSize: 11, color: HEX.dk2, valign: "middle", margin: 0, isTextBox: true });
     REF(s, "results/detector_metrics.json · results/ghost_by_wiki.csv · results/ghost_by_type.csv");
     s.addNotes(N);
   };
@@ -286,25 +266,23 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_window = (SEC, MC = "Content", BACKUP = false, N = null) => {
     const s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Bots kept growing, so when you train matters");
-    hatnote(s, ["Main article: ", link("Validation: training window"), " (report, section 7)"]);
     const wkLabels = ["3/21", "3/28", "4/4", "4/11", "4/18", "4/25", "5/2", "5/9", "5/16", "5/23"];
     s.addChart(pres.charts.LINE, [{ name: "Automated share (%)", labels: wkLabels, values: DATA.weekly.share.slice(0, 10) }], {
-      x: 0.4, y: 1.3, w: 4.6, h: 3.65, ...chartText, ...quietGrid(), chartColors: [RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
-      showValue: true, dataLabelPosition: "t", dataLabelFormatCode: "0.0", showTitle: true, title: "Our pages, new filter: automated share by week starting (%)",
+      x: 0.4, y: 1.05, w: 4.7, h: 3.9, ...chartText, ...quietGrid(), chartColors: [RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
+      showValue: true, dataLabelPosition: "t", dataLabelFormatCode: "0.0", showTitle: true, title: "Our pages, new filter: automated share by week (%)",
       showLegend: false, valAxisMinVal: 0, valAxisMaxVal: 25, valAxisMajorUnit: 5, catAxisLabelFrequency: 1, objectName: "weekly automated share chart",
     });
-    const rows = [
-      wikiHead(["Training days", "Next-week error", "Ghost share"]),
-      ["Mar 21–27 (7)", "+0.5%", "1.3%"],
-      [{ text: "Mar 21 – Apr 3 (14, used)", options: { bold: true } }, { text: "−18.9%", options: { bold: true } }, { text: "1.3%", options: { bold: true } }],
-      ["Mar 21 – Apr 17 (28)", "−12.4%", "2.1%"],
-      ["Mar 21 – May 24 (65)", "−40.1%", { text: "5.7%", options: { bold: true, color: RED } }],
-    ];
-    wikiTable(s, rows, { x: 5.25, y: 1.35, w: 4.25, colW: [2.2, 1.1, 0.95], rowH: 0.36, objectName: "training window table" });
-    s.addText("Trained on April–May, the detector carries the peak's bot level back into January–March: the estimate quadruples, and its error on the Mar 20 → 21 comparison doubles.",
-      { x: 5.25, y: 3.5, w: 4.25, h: 1.45, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
+    wikiTable(s, [
+      wikiHead(["Trained on", "Share"]),
+      ["Mar 21–27 (7 days)", "1.3%"],
+      [{ text: "Mar 21 – Apr 3 (14 days, ours)", options: { bold: true } }, { text: "1.3%", options: { bold: true } }],
+      ["Mar 21 – Apr 17 (28 days)", "2.1%"],
+      ["Mar 21 – May 24 (65 days)", { text: "5.7%", options: { bold: true, color: RED } }],
+    ], { x: 5.35, y: 1.15, w: 4.15, colW: [3.15, 1.0], fontSize: 14, rowH: 0.42, objectName: "training window table" });
+    s.addText([b("Train late, and the estimate quadruples.", { color: RED, breakLine: true }), txt("The training period decides the answer.")],
+      { x: 5.35, y: 3.65, w: 4.15, h: 0.9, fontSize: 15, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true });
     REF(s, "results/trend_daily.csv · results/training_window_sensitivity.csv");
-    NOTE(s, BACKUP, N, "[Speaker 3, about 1.5 min] This was our biggest surprise. Under the same new filter, the automated share of our pages nearly tripled in ten weeks, from 7.4 percent in the first week after the switch to 21.5 percent in the week of May 23. A detector learns how often a page-day like this one was a bot, so it carries the bot level of its training period into the days it scores. If we train on all of April and May, the estimate for January to March becomes 5.7 percent, four times higher, and it fails the natural experiment. Training on the one or two weeks next to the switch gives 1.3 percent either way. That is the number we report, and we show the whole table so you can see the dependence. Every window also underestimates the following week, because bots kept growing.");
+    s.addNotes(N || "");
   };
 
   // ---------- 6. Checks as a comparison table ----------
@@ -312,45 +290,37 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     const s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Does it hold up? Four checks, one tie");
     const v = (t, fill) => ({ text: t, options: { bold: true, align: "center", fill: { color: fill } } });
-    const rows = [
-      wikiHead(["Check", "What we found", "Passed?"]),
-      [b("Held-out week, Apr 4–10"), "Error 0.042 vs. 0.060 for the baseline; automated views 19% too low, because bots kept growing", v("Yes", YES)],
-      [b("Natural experiment, 19,204 pages"), "Correlates 0.725 with the next week, the same as the raw old labels", v("Tie", PARTIAL)],
-      [b("Invariance at the switch"), "User + automated changed 1.02× a normal day; automated alone 1.14×", v("Yes", YES)],
-      [b("Injected fake bots"), "Found 24–52% of bursts and 7–29% of flat traffic; none that copy the human rhythm", v("Partial", PARTIAL)],
-    ];
-    wikiTable(s, rows, { x: 0.5, y: 1.12, w: 9.0, colW: [2.35, 5.4, 1.25], fontSize: 14, rowH: [0.4, 0.72, 0.72, 0.72, 0.72], objectName: "checks comparison table" });
-    hatnote(s, ["See also: ", link("Some bots slip past both filters"), " (slide 9) · ", link("Talk:Ghost readers"), " for limits (slide 10)"], { x: 0.5, y: 4.55, w: 9.0, h: 0.3 });
+    wikiTable(s, [
+      wikiHead(["Check", "Result", "Passed?"]),
+      [b("Held-out week"), "Beats the baseline: 0.042 vs. 0.060", v("Yes", YES)],
+      [b("Natural experiment"), "Same as the raw labels: 0.725", v("Tie", PARTIAL)],
+      [b("Invariance at the switch"), "Total steady (1.02×), bots jump (1.14×)", v("Yes", YES)],
+      [b("Injected fake bots"), "Bursts found; human-like bots missed", v("Partial", PARTIAL)],
+    ], { x: 0.5, y: 1.2, w: 9.0, colW: [2.9, 4.6, 1.5], fontSize: 17, rowH: [0.5, 0.78, 0.78, 0.78, 0.78], objectName: "checks comparison table" });
     REF(s, "results/detector_metrics.json · results/invariance_check_pages.csv · results/injection_test.csv");
-    NOTE(s, BACKUP, N, "[Speaker 3, about 1.5 min] We have no ground truth for bots, so we check four ways. One: on the week after the training window, the detector beats a simple per-language baseline, but it underestimates automated views by 19 percent, again because bots were growing. Two, the natural experiment: the last week before the switch and the first week after are the same season, different filter. Our predicted share for the old week should match the actual share of the new week. It correlates 0.725, exactly as well as the raw old labels. On cities alone it won, 0.70 against 0.65; on the full page set it is a tie, and we report that. Three: the total is stable across the switch, which the method assumes. Four: we inject fake bot traffic. Bursts are found, flat traffic partly, and bots that copy human rhythm not at all.");
+    s.addNotes(N || "");
   };
 
   // ---------- 7. Guideline page ----------
   const slide_labels = (SEC, MC = "Content", BACKUP = false, N = null) => {
     const s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Ghost Readers:When the labels change", { left: ["Project page", "Talk"] });
-    box(s, 0.5, 1.03, 6.6, 0.62, HEX.lt2, "guideline notice");
-    s.addText([txt("This page documents a "), b("Ghost Readers guideline"), txt(". Wikimedia announced label changes in 2020, 2025 and 2026, and both recent changes reached the files before the announcement.")],
-      { x: 0.65, y: 1.06, w: 6.35, h: 0.56, fontSize: 11.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
-    box(s, 0.5, 1.75, 6.6, 0.52, HEX.lt2, "nutshell");
-    s.addText([b("This page in a nutshell: "), txt("never mix days labeled by different filters; compare them only through a model of the total.")],
-      { x: 0.65, y: 1.78, w: 6.35, h: 0.46, fontSize: 12, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
-    box(s, 7.3, 1.03, 2.2, 1.24, HEX.lt2, "shortcuts");
-    s.addText("Shortcuts", { x: 7.3, y: 1.07, w: 2.2, h: 0.24, fontSize: 10.5, bold: true, align: "center", color: HEX.dk1, margin: 0, isTextBox: true });
+    s.addText("This page documents a Ghost Readers guideline.", { x: 0.5, y: 0.98, w: 6.6, h: 0.26, fontSize: 11, italic: true, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
+    box(s, 0.5, 1.35, 6.6, 0.6, HEX.lt2, "nutshell");
+    s.addText([b("This page in a nutshell: "), txt("never mix days labeled by different filters.")],
+      { x: 0.65, y: 1.35, w: 6.35, h: 0.6, fontSize: 15, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
+    box(s, 7.3, 1.05, 2.2, 1.24, HEX.lt2, "shortcuts");
+    s.addText("Shortcuts", { x: 7.3, y: 1.09, w: 2.2, h: 0.24, fontSize: 10.5, bold: true, align: "center", color: HEX.dk1, margin: 0, isTextBox: true });
     ["GR:DETECT", "GR:KEEP", "GR:NOMIX", "GR:TRANSLATE"].forEach((t, i) =>
-      s.addText(t, { x: 7.3, y: 1.32 + i * 0.22, w: 2.2, h: 0.22, fontSize: 10.5, align: "center", color: LINK, margin: 0, isTextBox: true }));
+      s.addText(t, { x: 7.3, y: 1.34 + i * 0.22, w: 2.2, h: 0.22, fontSize: 10.5, align: "center", color: LINK, margin: 0, isTextBox: true }));
     s.addText(bullets([
-      [b("Detect."), txt(" Check every file's date, size and checksum before each run; count every line by format.")],
-      [b("Keep versions."), txt(" Never overwrite a file; every row records its file and parser version.")],
-      [b("Never mix regimes."), txt(" Tag each day with the filter that labeled it; train within one.")],
-      [b("Translate."), txt(" Compare regimes only through the model built on total traffic.")],
-    ], { number: true }), { x: 0.5, y: 2.42, w: 9.0, h: 1.75, fontSize: 14, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 5, isTextBox: true });
-    s.addText(bullets([
-      "2026: we saw rewritten files on Nov 17; Wikimedia posted on Nov 19.",
-      "The format check found 10.4% of lines with page ID “null”; 296 of 302 file totals equal the API exactly.",
-    ]), { x: 0.5, y: 4.0, w: 9.0, h: 0.72, fontSize: 12, color: HEX.dk2, valign: "top", margin: 0, paraSpaceAfter: 3, isTextBox: true });
+      [b("Detect: "), txt("check every file before each run")],
+      [b("Keep: "), txt("never overwrite an old version")],
+      [b("Never mix: "), txt("one filter per day")],
+      [b("Translate: "), txt("compare filters only through the model")],
+    ], { number: true }), { x: 0.5, y: 2.3, w: 9.0, h: 2.6, fontSize: 19, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 12, isTextBox: true });
     REF(s, "results/dump_regeneration_windows.csv · results/prefilter_report.csv · Diff, Nov 19, 2026");
-    NOTE(s, BACKUP, N, "[Speaker 1, about 1 min. Danny asked for this.] What if new labels or format changes make new data look different from old data? It already happened three times: the automated label in 2020, the 2025 reclassification, and a new system called KAPOW in 2026. In both recent cases the files changed before the announcement, so we do not wait for announcements. Four rules. Detect: a manifest of every file's date, size and checksum, checked before each run, and every line counted by format check, so a new format shows up as a jump. That is how we found 10 percent of lines with a page ID of null. Keep every version. Never mix label regimes. And translate between regimes only through our model, built on the total that both labels agree on.");
+    s.addNotes(N || "");
   };
 
   // ---------- 8. Main Page ----------
@@ -358,27 +328,24 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "Main Page", { left: ["Main Page", "Talk"] });
     s.addShape(RECT, { x: 0.5, y: 1.0, w: 9.0, h: 0.56, fill: { color: "F6F6F6" }, line: { color: "DDDDDD", width: 0.75 }, objectName: "welcome banner" });
-    s.addText([txt("Welcome to ", { fontFace: THEME.headFontFace, fontSize: 20 }), link("Ghost Readers", { fontFace: THEME.headFontFace, fontSize: 20 }), txt(",", { fontFace: THEME.headFontFace, fontSize: 20, breakLine: true }),
-      txt("the study of Wikipedia's readers that anyone can check · 14.58 billion lines · 47,558 pages", { fontSize: 11, color: HEX.dk2 })],
+    s.addText([txt("Welcome to ", { fontFace: THEME.headFontFace, fontSize: 20 }), link("Ghost Readers", { fontFace: THEME.headFontFace, fontSize: 20 }),
+      txt(", the study anyone can check", { fontFace: THEME.headFontFace, fontSize: 20 })],
       { x: 0.5, y: 1.0, w: 9.0, h: 0.56, align: "center", valign: "middle", color: HEX.dk1, margin: 0, isTextBox: true });
     const L = 0.5, R = 5.08, W = 4.42;
-    mpBox(s, { x: L, y: 1.65, w: W, h: 1.6, kind: "green", title: "From today's featured article", runs: [
-      b("Ghost readers"), txt(" are bots that Wikipedia's filter counts as human. By the 2025 filter, "), b("1.3%"),
-      txt(" of the “human” views on 47,558 city-related pages from Jan 1 to Mar 20, 2025 were bots, and "), b("2.7%"),
-      txt(" on landmark pages. Some bots pass both filters, so this is a lower bound. ("), link("Full article…"), txt(")"),
+    mpBox(s, { x: L, y: 1.65, w: W, h: 1.6, kind: "green", title: "From today's featured article", fs: 14, runs: [
+      b("Ghost readers"), txt(": "), b("1.3%"), txt(" of “human” views on city pages were bots, "), b("2.7%"), txt(" on landmarks. A lower bound. ("), link("Full article…"), txt(")"),
     ] });
-    mpBox(s, { x: L, y: 3.33, w: W, h: 1.7, kind: "green", title: "Did you know …", fs: 10.5, runs: bullets([
-      [txt("… that on Mar 23, 2025, "), link("Angkor Wat"), txt(" and "), link("Petra"), txt(" got 302,547 “human” views whose hourly curves moved together (r = 0.990)?")],
-      [txt("… that ranking cities by corrected views changes almost nothing (Spearman ≥ 0.9985)?")],
-      [txt("… that three obscure "), link("redirects"), txt(" got 106,032 views in March 2025 and almost none in any other month?")],
+    mpBox(s, { x: L, y: 3.33, w: W, h: 1.7, kind: "green", title: "Did you know …", fs: 13, runs: bullets([
+      [txt("… that "), link("Angkor Wat"), txt(" and "), link("Petra"), txt(" got 302,547 “human” views in one day, rising and falling together?")],
+      [txt("… that city rankings barely change?")],
     ]) });
-    mpBox(s, { x: R, y: 1.65, w: W, h: 1.6, kind: "blue", title: "In the news", runs: bullets([
-      [b("Bots outgrow the filter: "), txt("under one filter, the automated share of the study's pages rose ×2.9 in ten weeks (7.4% to 21.5% a week), so the training period decides the estimate.")],
-      [b("Wikimedia relabels again: "), txt("files for Jun 20 – Sep 7, 2026 were rewritten in November 2026.")],
+    mpBox(s, { x: R, y: 1.65, w: W, h: 1.6, kind: "blue", title: "In the news", fs: 14, runs: bullets([
+      [b("Bots outgrow the filter: "), txt("×2.9 in ten weeks")],
+      [b("Wikimedia relabels again, "), txt("November 2026")],
     ]) });
-    mpBox(s, { x: R, y: 3.33, w: W, h: 1.7, kind: "blue", title: "On this day: March 21", fs: 10.5, runs: bullets([
-      [b("2025", { color: LINK }), txt(" – Wikimedia's new bot filter starts labeling pageviews; the old labels for Mar 21 – Aug 28 are overwritten that autumn.")],
-      [b("2025", { color: LINK }), txt(" – The equinox sunrise draws 85,453 visitors to "), link("Angkor Wat"), txt(" over Mar 21–23.")],
+    mpBox(s, { x: R, y: 3.33, w: W, h: 1.7, kind: "blue", title: "On this day: March 21", fs: 13, runs: bullets([
+      [b("2025", { color: LINK }), txt(" – Wikimedia's new bot filter starts")],
+      [b("2025", { color: LINK }), txt(" – Equinox sunrise at "), link("Angkor Wat"), txt(" begins")],
     ]) });
     REF(s, "Code, data and results: github.com/k4ju1/ghost-readers · Questions? Backup slides follow.", true);
     s.addNotes(N);
@@ -431,18 +398,17 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     const sig = [txt("— "), link("Ghost Readers team"), txt(" ("), link("talk"), txt(") 8 December 2026")];
     const section = (x, title, items) => {
       h2(s, title, x, 1.5, 4.3);
-      s.addText(bullets(items), { x, y: 2.02, w: 4.3, h: 2.5, fontSize: 12.5, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 5, isTextBox: true });
+      s.addText(bullets(items), { x, y: 2.02, w: 4.3, h: 2.5, fontSize: 15, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 5, isTextBox: true });
       s.addText(sig, { x, y: 4.6, w: 4.3, h: 0.3, fontSize: 10.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
     };
-    section(0.5, "Limits", ["A lower bound: bots the 2025 filter misses are invisible to the detector",
-      "We cannot test whether Jan–Mar bot levels resemble late March",
-      "Page by page, the detector ties the raw labels on the natural experiment",
-      "Neighborhood estimates are too uncertain to use",
-      "The laptop scan missed some redirect views (fixed in its next version)"]);
-    section(5.2, "Next steps", ["Check the other 306 flagged pages; find the shared source behind Angkor Wat and Petra on Mar 23",
-      "Score 2024 to see whether the ghost share changes over a longer period",
-      "Use March 2025 clickstream data to see where the redirect traffic came from",
-      "Rerun with every new Wikimedia rewrite; the pipeline flags changed files"]);
+    section(0.5, "Limits", ["A lower bound: bots both filters miss stay invisible",
+      "Jan–Mar bot levels can't be tested",
+      "Page by page, it ties the raw labels",
+      "Neighborhood estimates are too uncertain"]);
+    section(5.2, "Next steps", ["Check the other 306 flagged pages",
+      "Find what drove Angkor Wat and Petra on Mar 23",
+      "Score 2024",
+      "Rerun after every Wikimedia rewrite"]);
     REF(s, "README.md, Limits and Next steps");
     NOTE(s, BACKUP, N, "[Speaker 3, about 1 min] Limits first, as Danny asks. Our estimate is a lower bound. We assume the bot level of January to March looked like late March; we cannot test that. Page by page, the detector does not beat the raw labels on the natural experiment. Neighborhood numbers are too noisy. Next: check the 309 flagged pages by hand, score 2024, and use clickstream data to see where the suspicious redirect traffic came from.");
   };
@@ -568,8 +534,8 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       ["Lagos, 3/22", "111,594", "0.6% (38)", v("Likely bot", "FFC7C7")],
       ["Petra, 3/23", "111,402", "0.8% (30)", v("Unclear", PARTIAL)],
     ], { x: 5.3, y: 3.05, w: 4.3, colW: [1.45, 0.8, 0.95, 1.1], fontSize: 10.5, rowH: 0.27, objectName: "three largest flags table" });
-    s.addText("Chart: usual day, a real event (Townsville floods, Feb 2, 2025; Myanmar earthquake, Mar 28, 2025) and the suspect spike. Table: en pages, 2025; desktop share on the spike day (usual share). Angkor Wat and Petra moved together hour by hour (r = 0.990); the equinox sunrise, Mar 21–23, may explain part of Angkor Wat.",
-      { x: 5.3, y: 4.25, w: 4.3, h: 0.8, fontSize: 9.5, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
+    s.addText("Desktop share: usual day, a real event (floods, earthquake) and the suspect spike. Table: spike day (usual). Angkor Wat and Petra rose and fell together, r = 0.990.",
+      { x: 5.3, y: 4.25, w: 4.3, h: 0.8, fontSize: 10, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
     REF(s, "results/manual_check.csv · results/anomaly_flags.csv · APSARA National Authority, Mar 2025");
     NOTE(s, BACKUP, N, "[Speaker 1, about 1.5 min] The detector cannot see bots the new filter also misses, so we flagged suspicious spikes with a rule that does not use Wikimedia's labels and checked 15 pages by hand. The clearest case turned out to be our own bug: a wrong page ID put 36,000 to 104,000 views a day of the article Mukbang on a town of 127,000 people. We fixed the parser. Five pages are clearly automated: three obscure redirect titles that got tens of thousands of views in March 2025 and almost none in any other month, and two pages with two-day bursts every five days. Eight more are likely automated. The chart shows the signal that worked: real news, like the Townsville floods or the Myanmar earthquake, keeps the page's usual desktop share; the suspect spikes are almost all mobile. On the full run the rule flags 309 pages. We checked the three largest: Angkor Wat and Petra on March 23, Lagos on March 22. Each was that page's biggest day since January 2024, almost all mobile web, in one language. Angkor Wat and Petra rose and fell together hour by hour, correlation 0.99, which suggests one shared source. But Angkor Wat also had its equinox sunrise that weekend, with 85,000 visitors, so we leave its cause open. The other 306 pages are next.");
 
