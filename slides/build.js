@@ -27,7 +27,7 @@ const HDR = "EAECF0", LINK = HEX.accent2, RED = HEX.accent1;
 const YES = "9EFF9E", PARTIAL = "FFFFBB";
 const MP = { green: { line: "CEF2E0", fill: "F5FFFA", head: "CEF2E0" }, blue: { line: "CEDFF2", fill: "F5FAFF", head: "CEDFF2" } };
 const TAXO = "F3D6D6"; // taxobox band
-const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
+const OUT = process.env.CHART_IMG === "1" ? "ghost_readers_gslides.pptx" : "ghost_readers_final.pptx"; // run from slides/: node build.js
 
 (async () => {
   const pres = new pptxgen();
@@ -54,7 +54,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     ],
   });
   pageLayout("Content", "References");
-  pageLayout("Content backup", "Backup · References");
+  pageLayout("Content backup", "Supplemental");
 
   const chartText = {
     catAxisLabelColor: HEX.dk2, valAxisLabelColor: HEX.dk2, catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt",
@@ -63,6 +63,12 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   };
   const quietGrid = () => ({ valGridLine: { color: HDR, size: 0.5 }, catGridLine: { style: "none" } });
   const RECT = pres.shapes.RECTANGLE;
+  // Google Slides drops the category labels of imported PowerPoint charts, so the Google Slides
+  // copy (CHART_IMG=1) uses images drawn by charts.py in the same boxes.
+  const IMG = process.env.CHART_IMG === "1";
+  const chart = (slide, type, data, o, png) => IMG
+    ? slide.addImage({ path: png, x: o.x, y: o.y, w: o.w, h: o.h, altText: o.altText || o.title, objectName: o.objectName })
+    : slide.addChart(type, data, o);
   let n = 0;
 
   // ---------- Wikipedia page furniture ----------
@@ -85,6 +91,9 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const link = (t, o = {}) => ({ text: t, options: { color: LINK, ...o } });
   const sup = (t, o = {}) => ({ text: t, options: { superscript: true, color: LINK, ...o } });
   const txt = (t, o = {}) => ({ text: t, options: o });
+  // The five content slides of the talk (Danny's order) as page tabs; the current one is underlined.
+  const NAV = ["Problem", "Related work", "Method", "Results", "Discussion"];
+  const nav = (sel, view = "Read") => ({ left: NAV, sel, view });
   // Hatnote: indented italic line under a heading ("Main article: …", "For …, see …").
   const hatnote = (slide, runs, { x = 0.8, y = 0.98, w = 8.7, h = 0.26, fs = 11 } = {}) =>
     slide.addText(runs.map(r => typeof r === "string" ? { text: r, options: { italic: true, color: HEX.dk2 } } : { text: r.text, options: { italic: true, ...r.options } }),
@@ -149,12 +158,12 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   const slide_title = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
     T(s, "Ghost readers");
-    s.addText("From Ghost Readers, an NYU Big Data study of Wikipedia pageviews", { x: 0.5, y: 0.97, w: 5.7, h: 0.24, fontSize: 10.5, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
+    s.addText("From Ghost Readers: Auditing Bot Traffic in Wikipedia’s City Pages", { x: 0.5, y: 0.97, w: 5.7, h: 0.24, fontSize: 10.5, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
     hatnote(s, ["For readers of ghost stories, see ", link("Ghost story"), "."], { x: 0.8, y: 1.3, w: 5.4, h: 0.26 });
     s.addText([b("Ghost readers"), txt(" are bots that Wikipedia counts as human readers. Studies of cities count them as people."), sup("[citation needed]", { italic: true })],
       { x: 0.5, y: 1.8, w: 5.6, h: 1.15, fontSize: 20, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
     s.addText("How many are there?", { x: 0.5, y: 3.1, w: 5.6, h: 0.5, fontSize: 22, bold: true, color: RED, fontFace: THEME.headFontFace, valign: "middle", margin: 0, isTextBox: true });
-    s.addText("Kevin Lin · Haozheng Liu · Haoyi Liu\nNYU Big Data Management and Analysis · Dec 10, 2026", { x: 0.5, y: 4.3, w: 5.6, h: 0.6, fontSize: 11, color: HEX.dk2, valign: "bottom", margin: 0, isTextBox: true });
+    s.addText("Kevin Lin · Haozheng Liu · Haoyi Liu · 7:33–7:38 p.m. ET\nNYU Big Data Management and Analysis · Dec 10, 2026", { x: 0.5, y: 4.3, w: 5.6, h: 0.6, fontSize: 11, color: HEX.dk2, valign: "bottom", margin: 0, isTextBox: true });
     // Taxobox
     const tx = 6.35, tw = 3.15;
     box(s, tx, 0.97, tw, 3.55, HEX.lt2, "taxobox");
@@ -186,7 +195,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   // ---------- 2. Revision history ----------
   const slide_relabel = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
-    T(s, "In 2025 Wikimedia overwrote its own labels", { view: "View history" });
+    T(s, "In 2025 Wikimedia overwrote its own labels", nav("Problem", "View history"));
     s.addText("Revision history of the bot labels, newest first", { x: 0.5, y: 0.98, w: 6.1, h: 0.26, fontSize: 11, color: HEX.dk2, margin: 0, valign: "middle", isTextBox: true });
     const cp = [txt("(", { color: HEX.dk2 }), link("cur"), txt(" | ", { color: HEX.dk2 }), link("prev"), txt(")   ", { color: HEX.dk2 })];
     const dots = txt("  . .  ", { color: HEX.dk2 });
@@ -206,22 +215,47 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       s.addText(runs, { x: 0.5, y, w: 6.1, h, fontSize: 12.5, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true, objectName: `revision ${i + 1}` });
       y += h + 0.14;
     });
-    s.addChart(pres.charts.LINE, [{ name: "Automated share (%)", labels: DATA.monthly.labels, values: DATA.monthly.share }], {
+    chart(s, pres.charts.LINE, [{ name: "Automated share (%)", labels: DATA.monthly.labels, values: DATA.monthly.share }], {
       x: 6.75, y: 1.0, w: 2.85, h: 2.85, ...chartText, ...quietGrid(), catAxisLabelFontSize: 9, valAxisLabelFontSize: 9, titleFontSize: 10,
       chartColors: [RED], lineSize: 1.75, lineDataSymbol: "none", showTitle: true, title: "Automated share of all Wikipedia views, monthly (%)",
       showLegend: false, catAxisLabelFrequency: 12, valAxisMinVal: 0, valAxisMaxVal: 50, valAxisMajorUnit: 10, objectName: "monthly automated share chart",
-    });
-    ambox(s, 0.5, 4.2, 9.0, 0.72, LINK, "notice: our way in");
-    s.addText([b("Our way in: ", { color: LINK }), txt("learn the new filter on Mar 21 – Apr 3, apply it to Jan 1 – Mar 20.")],
+    }, "img/monthly_share.png");
+    ambox(s, 0.5, 4.2, 9.0, 0.72, LINK, "notice: goal");
+    s.addText([b("Goal: ", { color: LINK }), txt("how many “human” views of Jan 1 – Mar 20, 2025 would the new filter call bots?")],
       { x: 0.75, y: 4.2, w: 8.6, h: 0.72, fontSize: 16, color: HEX.dk1, valign: "middle", margin: 0, isTextBox: true });
     REF(s, "results/dump_regeneration_windows.csv · Pageviews API, monthly · Diff, Oct 17, 2025 · Diff, Nov 19, 2026");
+    s.addNotes(N);
+  };
+
+  // ---------- 2b. Related work as "What links here" ----------
+  const slide_related = (SEC, N) => {
+    const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
+    T(s, "Pages that link to “user” pageviews", nav("Related work"));
+    s.addText([link("← Pageviews labeled “user” (human)")], { x: 0.5, y: 0.98, w: 6.0, h: 0.26, fontSize: 11, margin: 0, valign: "middle", isTextBox: true });
+    s.addText("The following studies count only views labeled user:", { x: 0.5, y: 1.32, w: 5.7, h: 0.3, fontSize: 13, color: HEX.dk1, margin: 0, valign: "middle", isTextBox: true });
+    const lk = txt("  (← links)", { color: HEX.dk2, fontSize: 10 });
+    s.addText(bullets([
+      [link("Alis et al. 2015"), sup("[1]"), txt(": nowcast UK tourism"), lk],
+      [link("Khadivi & Ramakrishnan 2016"), sup("[2]"), txt(": Hawaii demand"), lk],
+      [link("Donovan et al. 2017"), sup("[3]"), txt(": official tourism figures"), lk],
+      [link("Eustache & Favier 2026"), sup("[4]"), txt(": hotel nights, 704 cities"), lk],
+    ]), { x: 0.5, y: 1.7, w: 5.7, h: 1.75, fontSize: 14, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 6, isTextBox: true, objectName: "what links here list" });
+    ambox(s, 6.4, 1.32, 3.1, 1.95, RED, "cleanup tag: bots");
+    s.addText([b("This count may include bots.", { breakLine: true }), txt("Wikimedia's engineers estimated bot traffic was 5–8% higher than measured."), sup("[5]")],
+      { x: 6.62, y: 1.32, w: 2.8, h: 1.95, fontSize: 13, color: HEX.dk1, valign: "middle", margin: 0, paraSpaceAfter: 4, isTextBox: true });
+    mpBox(s, { x: 0.5, y: 3.6, w: 9.0, h: 1.38, kind: "green", title: "How Ghost Readers is different", fs: 14, runs: bullets([
+      [b("Measures"), txt(" the bots inside “user” views on city pages; we found no study that does")],
+      [b("Uses Wikimedia's own 2025 relabel"), txt(" as the yardstick")],
+      [b("47,558 pages"), txt(": cities, landmarks, neighborhoods, transit, in 5 languages")],
+    ]) });
+    REF(s, "Alis 2015 · Khadivi 2016 · Donovan 2017 · Eustache 2026 · Phabricator T238357");
     s.addNotes(N);
   };
 
   // ---------- 3. Data and method ----------
   const slide_dataMethod = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
-    T(s, "14.6 billion lines, one model that translates labels");
+    T(s, "14.6 billion lines, one model that translates labels", nav("Method"));
     s.addText(bullets([
       [b("Features from the total: "), txt("user + automated, which a relabel can't change")],
       [b("Learn the new filter: "), txt("Mar 21 – Apr 3, 2025")],
@@ -244,18 +278,18 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   // ---------- 4. Result ----------
   const slide_resultMain = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
-    T(s, "1.3% of “human” views were bots by the 2025 rule");
+    T(s, "1.3% of “human” views were bots by the 2025 rule", nav("Results"));
     s.addText([txt("1.3%", { fontSize: 66, bold: true, color: RED, fontFace: THEME.headFontFace }), sup("[1]", { fontSize: 22 })],
       { x: 0.5, y: 1.0, w: 3.7, h: 1.05, valign: "middle", margin: 0, isTextBox: true });
     s.addText("3.69 M of 289.3 M “human” views\nJan 1 – Mar 20, 2025", { x: 0.5, y: 2.05, w: 3.7, h: 0.5, fontSize: 13, color: HEX.dk2, valign: "top", margin: 0, isTextBox: true });
     infobox(s, { x: 0.5, y: 2.72, w: 3.7, title: "By Wikipedia", name: "wiki infobox", labelW: 1.9, rowH: 0.32, fs: 13, rows: [
       ["Portuguese", "2.6%", RED, true], ["English", "1.5%"], ["German", "1.3%"], ["Spanish", "0.2%"], ["French", "−0.1%"],
     ] });
-    s.addChart(pres.charts.BAR, [{ name: "Ghost share (%)", labels: ["Landmarks", "Transit stations", "Cities", "Neighborhoods"], values: [2.7, 2.2, 0.65, 0.2] }], {
+    chart(s, pres.charts.BAR, [{ name: "Ghost share (%)", labels: ["Landmarks", "Transit stations", "Cities", "Neighborhoods"], values: [2.7, 2.2, 0.65, 0.2] }], {
       x: 4.55, y: 1.05, w: 5.0, h: 3.45, barDir: "bar", ...chartText, ...quietGrid(), catAxisLabelFontSize: 13, chartColors: [RED], showValue: true, dataLabelPosition: "outEnd",
       dataLabelFontSize: 13, dataLabelFormatCode: "0.0#\"%\"", showTitle: true, title: "Ghost share by page type (%)", showLegend: false, catAxisOrientation: "maxMin",
       valAxisMinVal: 0, valAxisMaxVal: 3.5, valAxisMajorUnit: 1, valAxisLabelFormatCode: "0", barGapWidthPct: 60, objectName: "ghost share by type chart",
-    });
+    }, "img/ghost_by_type.png");
     s.addText([txt("95% intervals of landmarks and transit don't overlap cities'."), sup("[3]")],
       { x: 4.6, y: 4.55, w: 4.9, h: 0.35, fontSize: 11, color: HEX.dk2, valign: "middle", margin: 0, isTextBox: true });
     REF(s, "results/detector_metrics.json · results/ghost_by_wiki.csv · results/ghost_by_type.csv");
@@ -267,11 +301,11 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     const s = pres.addSlide({ masterName: MC, sectionTitle: SEC });
     T(s, "Bots kept growing, so when you train matters");
     const wkLabels = ["3/21", "3/28", "4/4", "4/11", "4/18", "4/25", "5/2", "5/9", "5/16", "5/23"];
-    s.addChart(pres.charts.LINE, [{ name: "Automated share (%)", labels: wkLabels, values: DATA.weekly.share.slice(0, 10) }], {
+    chart(s, pres.charts.LINE, [{ name: "Automated share (%)", labels: wkLabels, values: DATA.weekly.share.slice(0, 10) }], {
       x: 0.4, y: 1.05, w: 4.7, h: 3.9, ...chartText, ...quietGrid(), chartColors: [RED], lineSize: 2.5, lineDataSymbol: "circle", lineDataSymbolSize: 6,
       showValue: true, dataLabelPosition: "t", dataLabelFormatCode: "0.0", showTitle: true, title: "Our pages, new filter: automated share by week (%)",
       showLegend: false, valAxisMinVal: 0, valAxisMaxVal: 25, valAxisMajorUnit: 5, catAxisLabelFrequency: 1, objectName: "weekly automated share chart",
-    });
+    }, "img/weekly_share.png");
     wikiTable(s, [
       wikiHead(["Trained on", "Share"]),
       ["Mar 21–27 (7 days)", "1.3%"],
@@ -326,7 +360,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
   // ---------- 8. Main Page ----------
   const slide_takeaways = (SEC, N) => {
     const s = pres.addSlide({ masterName: "Content", sectionTitle: SEC });
-    T(s, "Main Page", { left: ["Main Page", "Talk"] });
+    T(s, "Main Page", nav("Discussion"));
     s.addShape(RECT, { x: 0.5, y: 1.0, w: 9.0, h: 0.56, fill: { color: "F6F6F6" }, line: { color: "DDDDDD", width: 0.75 }, objectName: "welcome banner" });
     s.addText([txt("Welcome to ", { fontFace: THEME.headFontFace, fontSize: 20 }), link("Ghost Readers", { fontFace: THEME.headFontFace, fontSize: 20 }),
       txt(", the study anyone can check", { fontFace: THEME.headFontFace, fontSize: 20 })],
@@ -336,18 +370,20 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       b("Ghost readers"), txt(": "), b("1.3%"), txt(" of “human” views on city pages were bots, "), b("2.7%"), txt(" on landmarks. A lower bound. ("), link("Full article…"), txt(")"),
     ] });
     mpBox(s, { x: L, y: 3.33, w: W, h: 1.7, kind: "green", title: "Did you know …", fs: 13, runs: bullets([
-      [txt("… that "), link("Angkor Wat"), txt(" and "), link("Petra"), txt(" got 302,547 “human” views in one day, rising and falling together?")],
+      [txt("… that training on April–May instead of late March gives "), b("5.7%", { color: RED }), txt(", four times as much?")],
       [txt("… that city rankings barely change?")],
     ]) });
     mpBox(s, { x: R, y: 1.65, w: W, h: 1.6, kind: "blue", title: "In the news", fs: 14, runs: bullets([
-      [b("Bots outgrow the filter: "), txt("×2.9 in ten weeks")],
-      [b("Wikimedia relabels again, "), txt("November 2026")],
+      [b("Wikimedia relabels again: "), txt("2026 files changed before the announcement")],
+      [b("Our rule: "), txt("check every file, never mix filters")],
     ]) });
-    mpBox(s, { x: R, y: 3.33, w: W, h: 1.7, kind: "blue", title: "On this day: March 21", fs: 13, runs: bullets([
-      [b("2025", { color: LINK }), txt(" – Wikimedia's new bot filter starts")],
-      [b("2025", { color: LINK }), txt(" – Equinox sunrise at "), link("Angkor Wat"), txt(" begins")],
+    mpBox(s, { x: R, y: 3.33, w: W, h: 1.7, kind: "blue", title: "Today's featured list: four checks", fs: 12, runs: bullets([
+      [b("Next week: "), txt("beats the baseline")],
+      [b("At the switch: "), txt("total holds steady")],
+      [b("Page by page: "), txt("ties the old labels")],
+      [b("Fake bots: "), txt("bursts found, human-like missed")],
     ]) });
-    REF(s, "Code, data and results: github.com/k4ju1/ghost-readers · Questions? Backup slides follow.", true);
+    REF(s, "Code, data and results: github.com/k4ju1/ghost-readers · Supplemental slides follow.", true);
     s.addNotes(N);
   };
 
@@ -518,7 +554,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       s.addText(m[2] ? [{ text: m[1], options: { bold: true, breakLine: true } }, { text: m[2], options: { fontSize: 12, color: HEX.dk2 } }] : [{ text: m[1], options: { bold: true } }],
         { x: 1.15, y, w: 3.9, h: 0.75, fontSize: 14, color: C.text1, valign: "top", margin: 0, isTextBox: true });
     });
-    s.addChart(pres.charts.BAR, [
+    chart(s, pres.charts.BAR, [
       { name: "Usual day", labels: ["Townsville", "Naypyidaw"], values: [45, 44] },
       { name: "Real event", labels: ["Townsville", "Naypyidaw"], values: [34, 40] },
       { name: "Suspect spike", labels: ["Townsville", "Naypyidaw"], values: [1, 10] },
@@ -526,7 +562,7 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
       x: 5.3, y: 1.0, w: 4.3, h: 1.95, barDir: "col", ...chartText, ...quietGrid(), chartColors: [HEX.accent4, HEX.accent2, HEX.accent1], showValue: true, dataLabelPosition: "outEnd",
       dataLabelFormatCode: "0\"%\"", showTitle: true, title: "Share of views from desktop (%)", showLegend: true, legendPos: "b", legendFontFace: "+mn-lt", legendFontSize: 11, legendColor: HEX.dk2,
       valAxisMinVal: 0, valAxisMaxVal: 60, valAxisMajorUnit: 20, barGapWidthPct: 50, objectName: "desktop share real vs suspect chart",
-    });
+    }, "img/desktop_share.png");
     const v = (t, fill) => ({ text: t, options: { bold: true, align: "center", fill: { color: fill } } });
     wikiTable(s, [
       wikiHead(["Largest flags", "Views", "Desktop", "Verdict"]),
@@ -586,30 +622,29 @@ const OUT = "ghost_readers_final.pptx"; // run from slides/: node build.js
     NOTE(s, BACKUP, N, "Backup slide for questions about the choice of training window.");
 
   };
-  // ---------- order: 5-minute talk, then backup ----------
-  const MAIN = "5-minute talk", BK = "Backup for questions";
+  // ---------- order: Danny's format (Dec 9 email) ----------
+  // Title slide + five content slides (problem and goal, related work, method, results,
+  // discussion), then supplemental slides, which are not shown during the talk.
+  const MAIN = "Title and five content slides", BK = "Supplemental";
   pres.addSection({ title: MAIN });
   slide_title(MAIN,
-    "[Speaker 1 · 0:00–0:15] We are Ghost Readers. Studies use Wikipedia pageviews of cities to measure attention, counting only the views labeled human. Our question: how many of those are bots?");
+    "[Kevin · 0:00–0:20] Hi everyone, we're Ghost Readers. No, not ghost stories; that's a different page. Our ghosts are bots that sneak into Wikipedia's view counts dressed as humans. Researchers count those views as human interest in cities. See that citation needed? That's our question: how many of those humans are bots?");
   slide_relabel(MAIN,
-    "[Speaker 1 · 0:15–1:05] Tourism and attention studies from 2015 to 2026 count only views labeled user. This is the revision history of those labels. On March 21, 2025 Wikimedia switched to a new bot filter and rewrote every file from March 21 to August 28, so the old labels are gone; the chart shows how much the automated share moves. We cannot compare two labels on the same traffic. So we learn what the new filter does and apply it to January 1 to March 20, the last days that still carry the old labels.");
+    "[Kevin · 0:20–0:55] Plot twist. In fall 2025, Wikimedia brought in a new bot filter and quietly rewrote every file from March 21 to late August. Right at March 21, bot views jump almost fifty percent. Old labels? Deleted. So old and new labels never meet on the same day. Our goal: how many of the old human views, from January 1 to March 20, would the new filter call bots?");
+  slide_related(MAIN,
+    "[Kevin · 0:55–1:35] And this matters, because a lot of research trusts these numbers. Since 2015, studies have used city views to nowcast tourism, forecast demand, track official statistics, and this year, hotel nights in 704 French cities. All of them count only the human label. Wikimedia's own engineers guessed bots were 5 to 8 percent higher. We couldn't find one study that measured this on city pages. So we did, using Wikimedia's own relabel as the yardstick. Haozheng will show you how.");
   slide_dataMethod(MAIN,
-    "[Speaker 1 · 1:05–1:55] The data: 151 days, 302 dump files, 163 gigabytes, 14.6 billion lines, every line checked, for 47,558 city, landmark, neighborhood and transit pages in five Wikipedias. A laptop scan keeps the lines of our pages; Spark joins them on page ID and builds hourly features. The idea: a relabel moves views between user and automated but not their sum, so features use the total. Gradient-boosted trees learn the new filter on the first two weeks after the switch, and ghost views for the old days are the predicted bot share times the total, minus what the old filter already called bots.");
+    "[Haozheng · 1:35–2:30] Here's how. The data is huge: 151 days, 302 files, 163 gigabytes, 14.6 billion lines, every one checked, for 47,558 pages in five languages. Kevin's laptop does the first sweep, then Spark joins everything by page ID and builds hourly features. The trick: a new filter moves views between human and bot, but never changes the total. So the model only looks at the total. Gradient-boosted trees learn the new filter from the two weeks after March 21. Then we send the model back in time to the old days, and this formula catches the ghosts: predicted bot share times total, minus bots the old filter already caught.");
   slide_resultMain(MAIN,
-    "[Speaker 2 · 1:55–2:35] Result: 1.3 percent of the human views from January to March 20 would be bots under the 2025 rule, 3.7 million of 289 million. Portuguese is highest, which fits the Brazil wave Wikimedia reported. By page type, landmarks at 2.7 percent and transit stations at 2.2 carry about four times the share of city pages, and the intervals do not overlap. City rankings barely change: Spearman above 0.998.");
-  slide_window(MAIN, "Content", false,
-    "[Speaker 2 · 2:35–3:20] Our biggest surprise: under the same new filter, the automated share of our pages nearly tripled in ten weeks. A detector carries the bot level of its training period into the days it scores. Trained on all of April and May, it says 5.7 percent, four times higher, and fails our check across the switch. Trained on the one or two weeks next to the switch, it says 1.3 percent either way. That is our number, and anyone using these labels should say which period they rely on.");
-  slide_checks(MAIN, "Content", false,
-    "[Speaker 3 · 3:20–4:05] There is no ground truth for bots, so four checks. It beats a baseline on the next week. Across the switch, the same season with a different filter, it ties the raw old labels page by page; we report that. The total is stable at the switch, as the method assumes. Injected fake bots: bursts are found, bots that copy human rhythm are not. Manual checks also found bots that pass both filters, and one bug of our own, now fixed; details are on slide 9.");
-  slide_labels(MAIN, "Content", false,
-    "[Speaker 3 · 4:05–4:35] Danny asked what happens when labels or formats change. They already did, three times, and the files changed before the announcements. So the pipeline checks every file's version and format before each run, keeps old versions, never mixes label regimes, and compares regimes only through the model built on the total.");
+    "[Haozheng · 2:30–3:10] So, how many ghosts? 1.3 percent of the human views from January to March 20 would be bots under the 2025 rule. That's 3.7 million out of 289 million. Portuguese is highest, which fits the Brazil wave Wikimedia reported. Landmarks, at 2.7 percent, and transit stations, at 2.2, carry about four times the share of city pages, and the intervals don't overlap. Haoyi will tell you what it means.");
   slide_takeaways(MAIN,
-    "[Speaker 3 · 4:35–5:00] Three takeaways. 1.3 percent of human views on city-related pages were bots by the 2025 rule, 2.7 on landmarks. The training period decides the answer. Rankings hold, but single pages need care. Code and results are on GitHub. Thank you.");
+    "[Haoyi · 3:10–4:35] What does it mean? First, 1.3 percent sounds small, but it's a lower bound: bots that fool both filters stay invisible. And on landmarks it's double. Second, our biggest surprise: under the same new filter, the bot share of our pages nearly tripled in ten weeks. Train on April and May instead of late March, and the estimate jumps to 5.7 percent, four times higher. So the training period decides the answer. City rankings, though, barely change. Third, Danny asked what happens when labels change. They already have, three times since 2020, and the last two times the files changed before the announcements. So our pipeline checks every file, keeps old versions, and never mixes filters. Finally, there's no ground truth for bots, so we ran four checks. The model beats a baseline on the next week, and the total holds steady at the switch. It only ties the old labels page by page, and it misses fake bots that copy the human rhythm. We report both. Code and results are on GitHub. Thank you!");
 
-  // Backup kept to two slides so the deck stays within 10. The other backup slides
-  // (question, pipeline, method, result, types, trends, appendix) are still defined above;
-  // add them back here if needed. Their content is in the final report.
+  // Supplemental slides for questions, in the order questions are likely to come.
   pres.addSection({ title: BK });
+  slide_window(BK, "Content backup", true, "Supplemental, for questions about the training window (Q2, Q13). Under the same new filter the automated share of our pages rose from 7.4% to 21.5% a week in ten weeks. Trained on 7 or 14 days next to the switch the detector gives 1.3%; on 28 days 2.1%; on all of Mar 21 – May 24, 5.7%, and it then fails the natural-experiment check.");
+  slide_checks(BK, "Content backup", true, "Supplemental, for questions about validation (Q11, Q12, Q14). Held-out week: weighted error 0.042 vs. 0.060 for the baseline. Natural experiment: correlation 0.725, the same as the raw old labels. Invariance: the page-level day-to-day change of the total is 1.02 times that of other days, against 1.14 for automated alone. Injection: bursts found, bots that copy the human rhythm missed.");
+  slide_labels(BK, "Content backup", true, "Supplemental, for Danny's question about label and format changes (Q18). Wikimedia changed its bot labels in 2020, 2025 and 2026; in 2025 and 2026 the files changed before the announcement. Rules: detect, keep every version, never mix label regimes, translate only through the model built on the total.");
   slide_manual(BK, "Content backup", true);
   slide_limits(BK, "Content backup", true);
 
