@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost lookup</title>
+<meta name="claude:search" content="A Wikipedia-style lookup page from the Ghost Readers project. Search a city, landmark, neighborhood or transit page in five Wikipedias and see how many of its 'human' pageviews from January 1 to March 20, 2025 were estimated to be bots, how its rank changes after correction, and which days were flagged as bot spikes. Looks like a Wikipedia special page with an infobox, tables and maintenance notices.">
+<style>
+/* VOICE: plain encyclopedia reference, calm and exact.
+   IDEA: a Wikipedia special page (Special:GhostLookup) with an article infobox for each place.
+   PICTURE: the selected page's ghost share as a large figure with a reported-vs-corrected bar.
+   COLOUR and TYPE: Wikipedia white, ink #202122, link blue #3366cc, red #d73333; Georgia headings, Arial body.
+   LAYOUT: search across the top, article view with infobox right, featured lists below. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#202122,#eaecf0);--mute:light-dark(#54595d,#a2a9b1);--rule:light-dark(#a2a9b1,#54595d);--hdr:light-dark(#eaecf0,#27292d);--soft:light-dark(#f8f9fa,#1b1e22);--link:light-dark(#3366cc,#88a3e8);--red:light-dark(#d73333,#fd7865);--amb:light-dark(#fef6e7,#2a2416)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,"Helvetica Neue",Helvetica,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2{font-family:Georgia,"Linux Libertine","Times New Roman",serif;font-weight:400;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.tabs{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--rule);padding-top:14px;font-size:14px}
+.tabs span{padding:6px 2px;margin-right:14px;display:inline-block}
+.tabs .sel{border-bottom:2px solid var(--ink);color:var(--ink)}
+.tabs .off{color:var(--link)}
+.head{padding:18px 0 8px;border-bottom:1px solid var(--rule)}
+.head h1{font-size:clamp(30px,4vw,40px);line-height:1.1}
+.from{font-size:14px;color:var(--mute);margin-top:6px}
+.hat{font-style:italic;font-size:15px;color:var(--mute);padding:10px 0 0 24px}
+</style>
+<div class="wrap">
+  <nav class="tabs" aria-label="Page tabs"><div><span class="sel">Special page</span><span class="off">Talk</span></div><div><span class="sel">Read</span><span class="off">View history</span></div></nav>
+  <header class="head">
+    <h1>Special:Ghost lookup</h1>
+    <div class="from">From Ghost Readers: Auditing Bot Traffic in Wikipedia's City Pages</div>
+  </header>
+  <p class="hat">How many “human” views were bots? Estimates for 43,739 city, landmark, neighborhood and transit pages in five Wikipedias, January 1 – March 20, 2025, under Wikimedia's 2025 bot filter.</p>
+</div>
+
+<style>
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:14px 0 6px}
+.search input,.search select{font:16px Arial,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--rule);border-radius:2px;background:var(--bg);color:var(--ink)}
+.search input:focus,.search select:focus{outline:2px solid var(--link);outline-offset:1px}
+.hits{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-top:0;display:none;max-height:340px;overflow:auto}
+.hits li button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border-top:1px solid var(--hdr);box-sizing:border-box}
+.hits li button:hover,.hits li button:focus-visible{background:var(--soft)}
+.hits small{color:var(--mute)}
+.status{font-size:14px;color:var(--mute);min-height:22px}
+@media(max-width:600px){.search{grid-template-columns:1fr 1fr}.search input{grid-column:1/-1}}
+</style>
+<div class="wrap">
+  <form class="search" id="f" role="search">
+    <input id="q" type="search" placeholder="Search a page, e.g. Lagos, Eiffel Tower, Marina Bay" autocomplete="off" aria-label="Search page title">
+    <select id="w" aria-label="Wikipedia"><option value="">All Wikipedias</option><option value="en">English</option><option value="de">German</option><option value="es">Spanish</option><option value="fr">French</option><option value="pt">Portuguese</option></select>
+    <select id="t" aria-label="Page type"><option value="">All types</option><option value="c">Cities</option><option value="l">Landmarks</option><option value="n">Neighborhoods</option><option value="t">Transit</option></select>
+  </form>
+  <ul class="hits" id="hits"></ul>
+  <div class="status" id="status">Loading 43,739 pages…</div>
+</div>
+
+<style>
+.art{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;padding:10px 0 20px;border-bottom:1px solid var(--hdr)}
+.art h2{font-size:clamp(26px,3vw,32px);line-height:1.1;border-bottom:1px solid var(--rule);padding-bottom:4px}
+.lead{margin:10px 0 0}
+.big{font-family:Georgia,serif;font-size:clamp(56px,9vw,96px);line-height:1;color:var(--red);margin:14px 0 4px}
+.cap{color:var(--mute);font-size:15px}
+.bars{margin:18px 0 6px;display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:18px;background:var(--hdr);position:relative}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--link)}
+.bar .t i.g{background:var(--red);left:auto;right:0}
+.info{border:1px solid var(--rule);background:var(--soft);font-size:14px;align-self:start}
+.info caption{font-weight:700;padding:8px;background:var(--hdr);text-align:center}
+.info table{width:100%;border-collapse:collapse}
+.info th{text-align:left;font-weight:700;padding:6px 8px;vertical-align:top;width:52%}
+.info td{padding:6px 8px}
+.amb{display:flex;gap:10px;border:1px solid var(--rule);border-left:8px solid var(--red);background:var(--amb);padding:10px 12px;margin:14px 0 0;font-size:14px}
+.wt{border-collapse:collapse;font-size:14px;margin-top:10px;background:var(--soft);width:100%}
+.wt th,.wt td{border:1px solid var(--rule);padding:6px 8px}
+.wt th{background:var(--hdr);text-align:left}
+h3{font-family:Georgia,serif;font-weight:400;font-size:21px;margin:18px 0 0;border-bottom:1px solid var(--rule);padding-bottom:3px}
+@media(max-width:760px){.art{grid-template-columns:1fr}}
+</style>
+<main class="wrap">
+  <article class="art" id="art" aria-live="polite"></article>
+</main>
+
+<style>
+.mp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:18px 0 10px}
+.box{border:1px solid;padding:0 0 10px}
+.box h4{margin:0;padding:6px 10px;font:700 15px Arial,sans-serif;border-bottom:1px solid}
+.box.g{border-color:light-dark(#a3d3bd,#2b5c46);background:light-dark(#f5fffa,#122019)}.box.g h4{background:light-dark(#cef2e0,#1c3a2c);border-color:inherit}
+.box.b{border-color:light-dark(#a3bfe0,#2f4a73);background:light-dark(#f5faff,#121a26)}.box.b h4{background:light-dark(#cedff2,#1d2c44);border-color:inherit}
+.box ol{margin:8px 0 0;padding-left:30px;font-size:14px}
+.box li{margin:4px 0}
+.box button{all:unset;cursor:pointer;color:var(--link)}
+.box button:hover,.box button:focus-visible{text-decoration:underline}
+.box .m{color:var(--mute)}
+.foot{border-top:1px solid var(--rule);margin-top:14px;padding:12px 0 30px;font-size:13px;color:var(--mute)}
+@media(max-width:860px){.mp{grid-template-columns:1fr}}
+</style>
+<section class="wrap">
+  <div class="mp">
+    <div class="box g"><h4>Biggest falls in rank</h4><ol id="l1"></ol></div>
+    <div class="box b"><h4>Dropped out of a top 100</h4><ol id="l2"></ol></div>
+    <div class="box b"><h4>Largest flagged spikes</h4><ol id="l3"></ol></div>
+  </div>
+  <div class="foot">Data: <a href="https://github.com/k4ju1/ghost-readers">github.com/k4ju1/ghost-readers</a> · results/ghost_by_page.csv and results/anomaly_flags.csv. Ranks are within each Wikipedia and page type, by human views Jan 1 – Mar 20, 2025. Ghost views are the views the 2025 filter would label automated, summed over the days where the model predicts more bots than the old filter reported. Overall, net of days where it predicts fewer: 1.3% of 289.3 million views.</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const WN={en:'English',de:'German',es:'Spanish',fr:'French',pt:'Portuguese'};
+const TN={c:'City',l:'Landmark',n:'Neighborhood',t:'Transit station'};
+const TP={c:'cities',l:'landmarks',n:'neighborhoods',t:'transit pages'};
+const fmt=n=>Number(n).toLocaleString('en-US');
+const pct=x=>(x*100).toFixed(x<0.1?1:0)+'%';
+const nice=t=>t.replace(/_/g,' ');
+let D=null,R=[],sizes={};
+const share=r=>r[3]>0?r[4]/r[3]:0;
+function link(r){return `https://${r[1]}.wikipedia.org/wiki/${encodeURIComponent(r[0])}`}
+function show(r){
+  const s=share(r),n=sizes[r[1]+r[2]]||0,corr=r[3]-r[4];
+  const fl=(D.flags[r[1]+':'+r[0]]||[]).slice().sort((a,b)=>a[0]<b[0]?-1:1);
+  const mv=r[5]-r[6];
+  const move=mv===0?'keeps its rank':(mv<0?`falls ${fmt(-mv)} place${mv===-1?'':'s'}`:`rises ${fmt(mv)} place${mv===1?'':'s'}`);
+  $('art').innerHTML=`<div>
+    <h2><a href="${esc(link(r))}">${esc(nice(r[0]))}</a></h2>
+    <p class="lead">${esc(WN[r[1]])} Wikipedia · ${esc(TN[r[2]])}. Under the 2025 filter, an estimated</p>
+    <div class="big">${pct(s)}</div>
+    <div class="cap">of its ${fmt(r[3])} “human” views were ghosts. Among ${fmt(n)} ${esc(WN[r[1]])} ${TP[r[2]]}, it ${move}: rank ${fmt(r[5])} → ${fmt(r[6])}.</div>
+    <div class="bars">
+      <div class="bar"><span>Reported human</span><span class="t"><i style="width:100%"></i></span><span class="num">${fmt(r[3])}</span></div>
+      <div class="bar"><span>Ghost views</span><span class="t"><i class="g" style="width:${Math.min(100,s*100).toFixed(2)}%"></i></span><span class="num">${fmt(r[4])}</span></div>
+      <div class="bar"><span>Corrected</span><span class="t"><i style="width:${(Math.max(0,1-s)*100).toFixed(2)}%"></i></span><span class="num">${fmt(corr)}</span></div>
+    </div>
+    ${fl.length?`<h3>Flagged spikes</h3><div class="scroll"><table class="wt"><thead><tr><th>Day</th><th class="num">Human views</th><th class="num">Desktop share</th><th class="num">Usual desktop</th><th class="num">× usual views</th><th>Labeled by</th></tr></thead><tbody>${fl.map(f=>`<tr><td>${esc(f[0])}</td><td class="num">${fmt(f[1])}</td><td class="num">${esc(f[2])}%</td><td class="num">${esc(f[3])}%</td><td class="num">${esc(f[4])}</td><td>${f[5]==='old'?'old filter':'2025 filter'}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <div class="amb"><b>!</b><span>Page-level estimates are leads to check, not verdicts: page by page the model only ties Wikimedia's old labels. It is built to correct totals.</span></div>
+  </div>
+  <aside class="info"><table><caption>${esc(nice(r[0]))}</caption><tbody>
+    <tr><th>Wikipedia</th><td>${esc(WN[r[1]])}</td></tr>
+    <tr><th>Type</th><td>${esc(TN[r[2]])}</td></tr>
+    <tr><th>Human views, Jan 1 – Mar 20, 2025</th><td class="num">${fmt(r[3])}</td></tr>
+    <tr><th>Estimated ghost views</th><td class="num">${fmt(r[4])}</td></tr>
+    <tr><th>Ghost share</th><td class="num">${pct(s)}</td></tr>
+    <tr><th>Corrected human views</th><td class="num">${fmt(corr)}</td></tr>
+    <tr><th>Rank, reported → corrected</th><td class="num">${fmt(r[5])} → ${fmt(r[6])}</td></tr>
+    <tr><th>Flagged spike days</th><td class="num">${fl.length}</td></tr>
+  </tbody></table></aside>`;
+  try{localStorage.setItem('gr_last',r[1]+':'+r[0])}catch(e){}
+}
+function find(){
+  const q=$('q').value.trim().toLowerCase().replace(/ /g,'_'),w=$('w').value,t=$('t').value,h=$('hits');
+  if(!D)return;
+  if(q.length<2){h.style.display='none';h.innerHTML='';return}
+  const out=[];
+  for(const r of R){if(w&&r[1]!==w)continue;if(t&&r[2]!==t)continue;const k=r[0].toLowerCase();if(k.includes(q))out.push([k.startsWith(q)?0:1,-r[3],r]);}
+  out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const top=out.slice(0,25).map(x=>x[2]);
+  h.style.display='block';
+  h.innerHTML=top.length?top.map((r,i)=>`<li><button type="button" data-i="${R.indexOf(r)}"><span>${esc(nice(r[0]))} <small>${esc(WN[r[1]])} · ${esc(TN[r[2]])}</small></span><small class="num">${pct(share(r))} ghosts</small></button></li>`).join(''):'<li style="padding:10px 12px">No page with that title in this selection.</li>';
+  $('status').textContent=out.length>25?`${fmt(out.length)} matches; showing the 25 most viewed.`:`${out.length} match${out.length===1?'':'es'}.`;
+}
+function pick(i){show(R[i]);$('hits').style.display='none';$('art').scrollIntoView({behavior:'smooth',block:'start'})}
+function lists(){
+  const big=R.filter(r=>r[3]>=10000).sort((a,b)=>(a[6]-a[5])-(b[6]-b[5])).reverse().slice(0,7);
+  const drop=R.filter(r=>r[5]<=100&&r[6]>100).sort((a,b)=>share(b)-share(a));
+  const fl=[];for(const k in D.flags)for(const f of D.flags[k])fl.push([k,f]);
+  fl.sort((a,b)=>b[1][1]-a[1][1]);
+  const idx=k=>R.findIndex(r=>r[1]+':'+r[0]===k);
+  const it=(r,extra)=>`<li><button type="button" data-i="${R.indexOf(r)}">${esc(nice(r[0]))}</button> <span class="m">${r[1]} · ${extra}</span></li>`;
+  $('l1').innerHTML=big.map(r=>it(r,`${fmt(r[5])} → ${fmt(r[6])}, ${pct(share(r))} ghosts`)).join('');
+  $('l2').innerHTML=drop.slice(0,7).map(r=>it(r,`${r[5]} → ${r[6]} ${TP[r[2]]}`)).join('')+(drop.length>7?`<li class="m">and ${drop.length-7} more</li>`:'');
+  $('l3').innerHTML=fl.slice(0,7).map(([k,f])=>{const i=idx(k),nm=nice(k.split(':').slice(1).join(':'));return `<li>${i>=0?`<button type="button" data-i="${i}">${esc(nm)}</button>`:esc(nm)} <span class="m">${k.split(':')[0]} · ${esc(f[0])}, ${fmt(f[1])} views, ${esc(f[2])}% desktop</span></li>`}).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pick(+b.dataset.i)});
+$('f').addEventListener('submit',e=>{e.preventDefault();const b=$('hits').querySelector('button[data-i]');if(b)pick(+b.dataset.i)});
+$('q').addEventListener('input',find);$('w').addEventListener('change',find);$('t').addEventListener('change',find);
+fetch('data.json').then(async res=>{
+  const rd=res.body&&res.body.getReader?res.body.getReader():null;let txt='';
+  if(rd){const dec=new TextDecoder();let got=0;for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;txt+=dec.decode(value,{stream:true});$('status').textContent=`Loading pages… ${(got/1048576).toFixed(1)} MB`}txt+=dec.decode()}else txt=await res.text();
+  D=JSON.parse(txt);R=D.rows;sizes=D.sizes;
+  $('status').textContent=`${fmt(R.length)} pages loaded. Type at least two letters.`;
+  let start=null;try{const k=localStorage.getItem('gr_last');if(k)start=R.find(r=>r[1]+':'+r[0]===k)}catch(e){}
+  start=start||R.find(r=>r[1]==='en'&&r[0]==='Marina_Bay,_Singapore')||R[0];
+  show(start);lists();
+}).catch(()=>{$('status').textContent='Could not load the data file. Reload the page to try again.'});
+}
+</script>
+</body>
+</html>

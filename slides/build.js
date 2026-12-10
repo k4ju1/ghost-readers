@@ -27,7 +27,7 @@ const HDR = "EAECF0", LINK = HEX.accent2, RED = HEX.accent1;
 const YES = "9EFF9E", PARTIAL = "FFFFBB";
 const MP = { green: { line: "CEF2E0", fill: "F5FFFA", head: "CEF2E0" }, blue: { line: "CEDFF2", fill: "F5FAFF", head: "CEDFF2" } };
 const TAXO = "F3D6D6"; // taxobox band
-const OUT = process.env.CHART_IMG === "1" ? "ghost_readers_gslides.pptx" : "ghost_readers_final.pptx"; // run from slides/: node build.js
+const OUT = process.env.ONLY === "lookup" ? "ghost_lookup_slide.pptx" : process.env.CHART_IMG === "1" ? "ghost_readers_gslides.pptx" : "ghost_readers_final.pptx"; // run from slides/: node build.js
 
 (async () => {
   const pres = new pptxgen();
@@ -622,10 +622,30 @@ const OUT = process.env.CHART_IMG === "1" ? "ghost_readers_gslides.pptx" : "ghos
     NOTE(s, BACKUP, N, "Backup slide for questions about the choice of training window.");
 
   };
+  // ---------- supplemental: the Ghost lookup page ----------
+  const LOOKUP_URL = "https://claude.ai/artifact/JUQNZb3ZjfJT2HevDYF8C1";
+  const slide_lookup = (SEC) => {
+    const s = pres.addSlide({ masterName: "Content backup", sectionTitle: SEC });
+    T(s, "Look up any page: Special:Ghost lookup", { left: ["Special page", "Talk"], sel: "Special page" });
+    s.addShape(RECT, { x: 0.5, y: 1.02, w: 6.4, h: 3.6, fill: { color: "FFFFFF" }, line: { color: "A2A9B1", width: 0.75 }, objectName: "lookup screenshot frame" });
+    s.addImage({ path: "img/lookup_shot.png", x: 0.52, y: 1.04, w: 6.36, h: 3.56, altText: "Screenshot of the Ghost lookup page: Marina Bay, Singapore, 23% of its human views were ghosts, rank 87 to 125 among English neighborhoods", objectName: "lookup screenshot" });
+    s.addText([b("Search 43,739 pages", { breakLine: true }), txt("in five Wikipedias")],
+      { x: 7.15, y: 1.0, w: 2.4, h: 0.55, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
+    s.addText(bullets([[txt("Ghost share, Jan 1 – Mar 20, 2025")], [txt("Rank before and after")], [txt("Flagged spike days")]]),
+      { x: 7.15, y: 1.65, w: 2.4, h: 1.0, fontSize: 12, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 3, isTextBox: true });
+    s.addImage({ path: "img/lookup_qr.png", x: 7.15, y: 2.8, w: 1.25, h: 1.25, altText: "QR code for the Ghost lookup page", objectName: "lookup QR code" });
+    s.addText([{ text: "claude.ai/artifact/JUQNZb3ZjfJT2HevDYF8C1", options: { color: LINK, hyperlink: { url: LOOKUP_URL } } }],
+      { x: 7.15, y: 4.1, w: 2.5, h: 0.3, fontSize: 8, valign: "top", margin: 0, isTextBox: true });
+    s.addText("Page-level estimates are leads to check, not verdicts: page by page the model only ties the old labels.", { x: 0.5, y: 4.68, w: 6.4, h: 0.3, fontSize: 10, italic: true, color: HEX.dk2 || "54595D", margin: 0, isTextBox: true });
+    REF(s, "Data: results/ghost_by_page.csv and results/anomaly_flags.csv");
+    s.addNotes("Supplemental. The Ghost lookup page: search any of the 43,739 pages and see its estimated ghost share for Jan 1 – Mar 20, 2025, its rank within its Wikipedia and page type before and after correction, and any flagged spike days. Page-level numbers are leads to check: page by page the model only ties the old labels.");
+  };
+
   // ---------- order: Danny's format (Dec 9 email) ----------
   // Title slide + five content slides (problem and goal, related work, method, results,
   // discussion), then supplemental slides, which are not shown during the talk.
   const MAIN = "Title and five content slides", BK = "Supplemental";
+  if (process.env.ONLY === "lookup") { pres.addSection({ title: BK }); slide_lookup(BK); } else {
   pres.addSection({ title: MAIN });
   slide_title(MAIN,
     "[Kevin · 0:00–0:20] Hi everyone, we're Ghost Readers. No, not ghost stories; that's a different page. Our ghosts are bots that sneak into Wikipedia's view counts dressed as humans. Researchers count those views as human interest in cities. See that citation needed? That's our question: how many of those humans are bots?");
@@ -647,6 +667,8 @@ const OUT = process.env.CHART_IMG === "1" ? "ghost_readers_gslides.pptx" : "ghos
   slide_labels(BK, "Content backup", true, "Supplemental, for Danny's question about label and format changes (Q18). Wikimedia changed its bot labels in 2020, 2025 and 2026; in 2025 and 2026 the files changed before the announcement. Rules: detect, keep every version, never mix label regimes, translate only through the model built on the total.");
   slide_manual(BK, "Content backup", true);
   slide_limits(BK, "Content backup", true);
+  slide_lookup(BK);
+  }
 
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);

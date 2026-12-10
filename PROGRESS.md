@@ -16,6 +16,10 @@ Danny's email of Dec 9 asks for Google Slides with a title slide plus five conte
 - Script rewritten for the new split: Kevin slides 1–3, Haozheng 4, Haoyi 5–6 (changed from Haozheng 4–5 at the team's request); 587 spoken words, about 4:30 at 130 words a minute. Speaker notes carry the same words.
 - Google Slides drops the category labels of imported PowerPoint charts (the by-type bars showed 1–4 instead of names). `charts.py` draws the four affected charts as PNGs; `CHART_IMG=1 node build.js` writes `ghost_readers_gslides.pptx` with the images, which was converted to Google Slides in Drive and shared with Haozheng and Haoyi.
 
+### Ghost lookup page
+- `lookup/index.html` + `lookup/data.json`: a Wikipedia-style search page over `results/ghost_by_page.csv` (43,739 pages) and `results/anomaly_flags.csv` (392 flagged page-days). For each page: reported human views Jan 1 – Mar 20, 2025, estimated ghost views and share, corrected views, rank within its Wikipedia and type before and after, and flagged spike days. Published at https://claude.ai/artifact/JUQNZb3ZjfJT2HevDYF8C1.
+- One supplemental slide for it (`ONLY=lookup node build.js` writes `ghost_lookup_slide.pptx`; also slide 12 of the full deck), with a screenshot and a QR code.
+
 ## Dec 8, 2026
 
 ### Deck review before Dec 10
