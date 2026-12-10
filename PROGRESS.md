@@ -13,7 +13,7 @@ Danny's email of Dec 9 asks for Google Slides with a title slide plus five conte
 - Talk slides: 1 title (with 7:33–7:38 p.m. ET), 2 problem and goal (revision history; the box now states the goal), 3 related work (new: a "What links here" page listing Alis 2015, Khadivi 2016, Donovan 2017, Eustache 2026, and Phabricator T238357), 4 method, 5 results, 6 discussion (Main Page: 1.3% / 2.7%, the training-window finding, the label-change rule Danny asked about, the four checks).
 - Supplemental slides 7–11: training window, four checks, label-change guideline, manual check, limits.
 - The page tabs of slides 2–6 name the five parts of the talk, with the current one underlined.
-- Script rewritten for the new split: Kevin slides 1–3, Haozheng 4–5, Haoyi 6; 587 spoken words, about 4:30 at 130 words a minute. Speaker notes carry the same words.
+- Script rewritten for the new split: Kevin slides 1–3, Haozheng 4, Haoyi 5–6 (changed from Haozheng 4–5 at the team's request); 587 spoken words, about 4:30 at 130 words a minute. Speaker notes carry the same words.
 - Google Slides drops the category labels of imported PowerPoint charts (the by-type bars showed 1–4 instead of names). `charts.py` draws the four affected charts as PNGs; `CHART_IMG=1 node build.js` writes `ghost_readers_gslides.pptx` with the images, which was converted to Google Slides in Drive and shared with Haozheng and Haoyi.
 
 ## Dec 8, 2026
